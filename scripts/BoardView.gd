@@ -201,8 +201,7 @@ var sand_scale := 4
 var texture_interval := 1.0 / 45.0
 var texture_timer := 0.0
 var visual_style := 0
-var awaken_style_counter := 0
-const STYLE_NAMES := ["КЛАССИКА", "ГЛЯНЕЦ", "НЕОН"]
+const STYLE_NAMES := ["КЛАССИКА", "ГЛЯНЕЦ", "НЕОН", "ЗОЛОТО", "ЛЁД", "ПОЛОСЫ"]
 
 const SAND_FADE_TIME := 0.35
 const CELL_TEX_SIZE := 96
@@ -385,6 +384,12 @@ func _draw_board() -> void:
 	elif visual_style == 2:
 		_round_outline(panel, cell_size * 0.16,
 			Color(accent.r, accent.g, accent.b, 0.42), 3.0)
+	elif visual_style == 3:
+		_round_outline(panel, cell_size * 0.16, Color(1.0, 0.82, 0.35, 0.42), 3.0)
+	elif visual_style == 4:
+		_round_outline(panel, cell_size * 0.16, Color(0.65, 0.90, 1.0, 0.38), 3.0)
+	elif visual_style == 5:
+		_round_outline(panel, cell_size * 0.16, Color(1, 1, 1, 0.14), 2.0)
 
 	for r in rows:
 		for c in cols:
@@ -905,6 +910,12 @@ func _draw_cell(rect: Rect2, cell: Dictionary, r: int, c: int, mini_mode := fals
 		elif visual_style == 2:
 			tint_color = Color(tint_color.r * 0.93, tint_color.g * 0.98,
 				tint_color.b * 1.10, 1.0)
+		elif visual_style == 3:
+			tint_color = Color(tint_color.r * 1.10, tint_color.g * 1.03,
+				tint_color.b * 0.90, 1.0)
+		elif visual_style == 4:
+			tint_color = Color(tint_color.r * 0.90, tint_color.g * 0.98,
+				tint_color.b * 1.12, 1.0)
 		draw_texture_rect(texture, rr, false, tint_color)
 	else:
 		_round_rect(rr, radius, el["base"])
@@ -927,6 +938,41 @@ func _draw_cell(rect: Rect2, cell: Dictionary, r: int, c: int, mini_mode := fals
 		neon.a = 0.85 if not mini_mode else 0.55
 		_round_outline(rr.grow(-cell_px * 0.012), radius, neon,
 			maxf(2.0, cell_px * 0.040))
+	elif visual_style == 3:
+		var gold := Color(1.0, 0.84, 0.35, 0.12 if mini_mode else 0.18)
+		_round_rect(rr.grow(cell_px * 0.04), radius * 1.22, gold)
+		_round_outline(rr.grow(-cell_px * 0.014), radius,
+			Color(1.0, 0.86, 0.42, 0.72 if not mini_mode else 0.48),
+			maxf(1.8, cell_px * 0.030))
+		for k in 2:
+			var sp := rr.position + Vector2(
+				rr.size.x * (0.28 + 0.42 * k),
+				rr.size.y * (0.32 + 0.28 * k))
+			draw_circle(sp, maxf(1.0, cell_px * 0.025), Color(1, 1, 0.8, 0.7))
+	elif visual_style == 4:
+		var frost := Color(0.70, 0.92, 1.0, 0.14 if mini_mode else 0.20)
+		_round_rect(rr.grow(cell_px * 0.04), radius * 1.22, frost)
+		_round_outline(rr.grow(-cell_px * 0.014), radius,
+			Color(0.82, 0.96, 1.0, 0.65 if not mini_mode else 0.45),
+			maxf(1.8, cell_px * 0.028))
+		draw_line(rr.position + Vector2(rr.size.x * 0.16, rr.size.y * 0.30),
+			rr.position + Vector2(rr.size.x * 0.44, rr.size.y * 0.10),
+			Color(1, 1, 1, 0.42), maxf(1.0, cell_px * 0.022), true)
+	elif visual_style == 5:
+		for k in 3:
+			var cy := 0.28 + 0.22 * k
+			draw_line(
+				rr.position + Vector2(rr.size.x * 0.12,
+					rr.size.y * minf(0.92, cy + 0.12)),
+				rr.position + Vector2(rr.size.x * 0.88,
+					rr.size.y * maxf(0.08, cy - 0.12)),
+				Color(1, 1, 1, 0.16), maxf(1.0, cell_px * 0.030), true)
+			draw_line(
+				rr.position + Vector2(rr.size.x * 0.16,
+					rr.size.y * minf(0.92, cy + 0.10)),
+				rr.position + Vector2(rr.size.x * 0.84,
+					rr.size.y * maxf(0.08, cy - 0.10)),
+				Color(0, 0, 0, 0.12), maxf(1.0, cell_px * 0.018), true)
 
 	var flash_at := float(cell.get("flash", 0.0))
 	if flash_at > 0.0:
@@ -1642,26 +1688,23 @@ func _on_game_event(kind: String, data: Dictionary) -> void:
 			flash_color = end_accent
 			_add_ring(board_rect.get_center(), end_accent,
 				cell_size * 0.5, board_rect.size.x * 0.38, 0.55, 3.0)
-			awaken_style_counter += 1
-			if awaken_style_counter % 2 == 0:
-				visual_style = (visual_style + 1) % STYLE_NAMES.size()
-				var style_color := _temp_accent()
-				_add_text(board_rect.position + Vector2(
-					board_rect.size.x * 0.5, cell_size * 0.9),
-					"СТИЛЬ: " + str(STYLE_NAMES[visual_style]),
-					style_color, cell_size * 0.48)
-				_add_ring(board_rect.get_center(), style_color,
-					cell_size * 0.8, board_rect.size.x * 0.45, 0.7, 4.0)
-				flash = maxf(flash, 0.35)
-				flash_color = style_color
-				style_changed.emit(str(STYLE_NAMES[visual_style]))
+			visual_style = (visual_style + 1) % STYLE_NAMES.size()
+			var style_color := _temp_accent()
+			_add_text(board_rect.position + Vector2(
+				board_rect.size.x * 0.5, cell_size * 0.9),
+				"СТИЛЬ: " + str(STYLE_NAMES[visual_style]),
+				style_color, cell_size * 0.48)
+			_add_ring(board_rect.get_center(), style_color,
+				cell_size * 0.8, board_rect.size.x * 0.45, 0.7, 4.0)
+			flash = maxf(flash, 0.35)
+			flash_color = style_color
+			style_changed.emit(str(STYLE_NAMES[visual_style]))
 		"start":
 			sand_active = false
 			sand_showing = false
 			sand_fade = 0.0
 			sand_version = -1
 			visual_style = 0
-			awaken_style_counter = 0
 		"game_over":
 			drag = {}
 			selected = -1

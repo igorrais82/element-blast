@@ -205,6 +205,7 @@ func test_oil_fire() -> void:
 
 func test_plant_growth() -> void:
 	var sim := SandSim.new()
+	sim.rng.seed = 202604
 	sim.spawn_block(7, 3, "plant")
 	sim.spawn_block(7, 4, "water")
 	var plant_before := sim.count_type(SandSim.PLANT)

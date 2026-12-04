@@ -114,7 +114,7 @@ func _ready() -> void:
 	board_view.style_changed.connect(_on_style_changed)
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--style="):
-			board_view.visual_style = clampi(int(arg.substr(8)), 0, 2)
+			board_view.visual_style = clampi(int(arg.substr(8)), 0, 5)
 
 	_update_sound_button()
 	_refresh_event_visuals()
@@ -1563,7 +1563,7 @@ func _handle_cli() -> void:
 		elif arg.begins_with("--event="):
 			event_id = arg.substr(8)
 		elif arg.begins_with("--style="):
-			style_id = clampi(int(arg.substr(8)), 0, 2)
+			style_id = clampi(int(arg.substr(8)), 0, 5)
 		elif arg == "--demo":
 			demo = true
 
