@@ -101,6 +101,7 @@ func _ready() -> void:
 	board_view.set_game(game)
 	board_view.invalid_attempt.connect(_on_invalid_attempt)
 	board_view.piece_picked.connect(_on_piece_picked)
+	board_view.style_changed.connect(_on_style_changed)
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--style="):
 			board_view.visual_style = clampi(int(arg.substr(8)), 0, 2)
@@ -478,14 +479,28 @@ func _build_tutorial_overlay() -> void:
 	body.add_child(title)
 
 	var intro := _centered_label(
-		"Ставь фигуры на поле и собирай полные линии. Каждые 2 хода стихии пробуждаются: клетки рассыпаются на частицы, текут, горят и реагируют, а затем собираются обратно.\n\nСобытия приходят сами: событие живёт несколько ходов, меняет погоду, фон и стихии, потом уходит. Между событиями — затишье.",
+		"Собирай линии, пробуждай стихии и переживай события. Ниже — быстрый старт и шпаргалка по каждому элементу.",
 		18, ThemeKit.text_secondary())
 	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	intro.custom_minimum_size = Vector2(520, 0)
 	body.add_child(intro)
 
+	body.add_child(_centered_label("БЫСТРЫЙ СТАРТ", 15, ThemeKit.text_muted()))
+	var steps := VBoxContainer.new()
+	steps.add_theme_constant_override("separation", 4)
+	body.add_child(steps)
+	var step_texts := [
+		"Перетащи фигуру из лотка на свободные клетки поля.",
+		"Заполни целую строку или столбец — линия исчезнет и даст очки.",
+		"Каждые 2 хода клетки рассыпаются на частицы: вода течёт, песок падает, лава горит.",
+		"Событие приходит само, меняет погоду и стихии, а затем уходит.",
+	]
+	for i in step_texts.size():
+		steps.add_child(_tutorial_step(i + 1, str(step_texts[i])))
+
+	body.add_child(_centered_label("СТИХИИ И ИХ ПОВЕДЕНИЕ", 15, ThemeKit.text_muted()))
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(0, 470)
+	scroll.custom_minimum_size = Vector2(0, 360)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	body.add_child(scroll)
 
@@ -508,6 +523,25 @@ func _build_tutorial_overlay() -> void:
 	var close_btn := _make_button("ПОНЯТНО", true, 64)
 	close_btn.pressed.connect(_hide_tutorial)
 	body.add_child(close_btn)
+
+
+func _tutorial_step(number: int, text: String) -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 9)
+	var badge := Panel.new()
+	badge.custom_minimum_size = Vector2(24, 24)
+	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var style := _flat(ThemeKit.accent_text(Color("#6fd8ff")), 12)
+	badge.add_theme_stylebox_override("panel", style)
+	row.add_child(badge)
+	var number_label := _centered_label(str(number), 14, ThemeKit.button_primary_text())
+	number_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	badge.add_child(number_label)
+	var label := _label(text, 16, ThemeKit.text_secondary())
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.custom_minimum_size = Vector2(470, 0)
+	row.add_child(label)
+	return row
 
 
 func _tutorial_row(entry: Dictionary) -> Control:
@@ -1188,6 +1222,11 @@ func _play_surge_sound(kind: String) -> void:
 			sfx.play("surge")
 
 
+func _on_style_changed(style_name: String) -> void:
+	sfx.play("crystallize", 1.08)
+	_show_banner("НОВЫЙ СТИЛЬ", style_name)
+
+
 func _on_invalid_attempt() -> void:
 	sfx.play("invalid")
 
@@ -1371,6 +1410,16 @@ func _handle_cli() -> void:
 		await get_tree().create_timer(0.25).timeout
 		_debug_event_board(event_id if event_id != "" else screen)
 		game.begin_awakening()
+		_update_hud()
+	elif screen == "oilrain":
+		start_game()
+		await get_tree().create_timer(0.25).timeout
+		game.board[7][2] = {"t": "oil", "born": 0.0, "flash": 0.0}
+		game.board[7][3] = {"t": "stone", "born": 0.0, "flash": 0.0}
+		game.begin_awakening()
+		game.surge_plan = [{"element": "oil", "label": "НЕФТЯНОЙ ДОЖДЬ"}]
+		game.surge_ticks = [1]
+		game.surge_index = 0
 		_update_hud()
 	elif screen == "hot" or screen == "cold":
 		start_game()

@@ -261,7 +261,8 @@ func step() -> Dictionary:
 					or type == PLANT or type == GLASS or type == COAL \
 					or type == SPONGE or type == SEAWEED or type == CRYSTAL \
 					or type == FLOWER or (type >= IRON and type != MERCURY \
-					and type != SLIME and type != POLLEN):
+					and type != SLIME and type != POLLEN and type != IRON \
+					and type != LEAD and type != TIN):
 				continue
 			match type:
 				SAND:
@@ -295,6 +296,8 @@ func step() -> Dictionary:
 					_step_liquid(x, y, i, 0.30)
 				POLLEN:
 					_step_spore(x, y, i)
+				IRON, LEAD, TIN:
+					_step_sand(x, y, i)
 
 	if _moved_any or not _events.is_empty():
 		idle_ticks = 0
@@ -383,8 +386,32 @@ func _apply_temperature() -> void:
 						grid[i] = LAVA
 						life[i] = 0
 						_event("melt_stone", x, y)
+					elif type == TIN and rng.randf() < 0.0080:
+						grid[i] = LAVA
+						life[i] = 0
+						_event("melt", x, y)
+					elif type == LEAD and rng.randf() < 0.0030:
+						grid[i] = LAVA
+						life[i] = 0
+						_event("melt", x, y)
+					elif type == IRON and rng.randf() < 0.0012:
+						grid[i] = LAVA
+						life[i] = 0
+						_event("melt", x, y)
+					elif type == COPPER and rng.randf() < 0.0008:
+						grid[i] = LAVA
+						life[i] = 0
+						_event("melt", x, y)
+					elif type == SILVER and rng.randf() < 0.0006:
+						grid[i] = LAVA
+						life[i] = 0
+						_event("melt", x, y)
 				1:
-					if type == SNOW and rng.randf() < 0.0120:
+					if type == TIN and rng.randf() < 0.0020:
+						grid[i] = LAVA
+						life[i] = 0
+						_event("melt", x, y)
+					elif type == SNOW and rng.randf() < 0.0120:
 						grid[i] = WATER
 						life[i] = 0
 						_event("melt", x, y)
@@ -462,6 +489,9 @@ func _react() -> void:
 				_react_slime(x, y, i)
 			elif type == MUSHROOM or type == MOSS or type == VINE or type == FUNGUS:
 				_react_pack_plant(x, y, i, type)
+			elif type == IRON or type == COPPER or type == GOLD or type == SILVER \
+					or type == LEAD or type == TIN or type == TITANIUM:
+				_react_metal(x, y, i, type)
 
 
 func _react_lava(x: int, y: int, i: int) -> void:
@@ -819,7 +849,7 @@ func _explode(cx: int, cy: int, radius: int) -> void:
 				life[j] = 18 + rng.randi_range(0, 10)
 				continue
 			if other == ASH or other == SPONGE or other == SEAWEED or other == FLOWER \
-					or other >= IRON:
+					or (other >= IRON and other != GOLD and other != TITANIUM):
 				grid[j] = EMPTY
 				continue
 			if other == FIRE or other == SMOKE or other == STEAM:
@@ -853,7 +883,8 @@ func _react_acid(x: int, y: int, i: int) -> void:
 				or other == PLANT or other == GLASS or other == SEAWEED \
 				or other == SPONGE or other == COAL or other == ASH \
 				or other == SNOW or other == CRYSTAL or other == FLOWER \
-				or other >= IRON:
+				or (other >= IRON and other != GOLD and other != TITANIUM \
+				and other != SILVER):
 			grid[j] = EMPTY
 			grid[i] = EMPTY
 			_moved[i] = 1
@@ -909,6 +940,81 @@ func _react_pack_plant(x: int, y: int, i: int, type: int) -> void:
 			_moved[j] = 1
 			_event("grow", nx, ny)
 			return
+
+
+func _react_metal(x: int, y: int, i: int, type: int) -> void:
+	match type:
+		TIN:
+			if rng.randf() < 0.050 and _has_neighbor(x, y, FIRE, LAVA):
+				grid[i] = LAVA
+				life[i] = 0
+				_event("melt", x, y)
+		IRON:
+			if rng.randf() < 0.0030 and _has_neighbor(x, y, LAVA):
+				grid[i] = LAVA
+				life[i] = 0
+				_event("melt", x, y)
+			elif rng.randf() < 0.00015 and _has_neighbor(x, y, WATER):
+				grid[i] = SAND
+				_moved[i] = 1
+				_event("rust", x, y)
+		LEAD:
+			if rng.randf() < 0.0020 and _has_neighbor(x, y, LAVA):
+				grid[i] = LAVA
+				life[i] = 0
+				_event("melt", x, y)
+		COPPER:
+			if rng.randf() < 0.045 and _has_neighbor(x, y, FIRE, LAVA):
+				for offset in NEIGHBORS:
+					var nx: int = x + offset.x
+					var ny: int = y + offset.y
+					if nx < 0 or nx >= w or ny < 0 or ny >= h:
+						continue
+					var j := ny * w + nx
+					var other := int(grid[j])
+					if other == OIL or other == PLANT or other == COAL \
+							or other == GUNPOWDER or other == POLLEN:
+						grid[j] = FIRE
+						life[j] = 26 + rng.randi_range(0, 14)
+						_moved[j] = 1
+						_event("ignite", nx, ny)
+						return
+					if other == WATER:
+						grid[j] = STEAM
+						life[j] = 24 + rng.randi_range(0, 12)
+						_moved[j] = 1
+						_event("boil", nx, ny)
+						return
+		SILVER:
+			if rng.randf() < 0.020 and _has_neighbor(x, y, ACID):
+				for offset in NEIGHBORS:
+					var nx: int = x + offset.x
+					var ny: int = y + offset.y
+					if nx < 0 or nx >= w or ny < 0 or ny >= h:
+						continue
+					var j := ny * w + nx
+					if int(grid[j]) == ACID:
+						grid[j] = WATER
+						_moved[j] = 1
+						_event("dilute", nx, ny)
+						return
+		GOLD:
+			if rng.randf() < 0.0030 and _has_neighbor(x, y, MERCURY):
+				grid[i] = MERCURY
+				_moved[i] = 1
+				_event("amalgam", x, y)
+
+
+func _has_neighbor(x: int, y: int, a: int, b := -1) -> bool:
+	for offset in NEIGHBORS:
+		var nx: int = x + offset.x
+		var ny: int = y + offset.y
+		if nx < 0 or nx >= w or ny < 0 or ny >= h:
+			continue
+		var value := int(grid[ny * w + nx])
+		if value == a or value == b:
+			return true
+	return false
 
 
 func _event(kind: String, x: int, y: int) -> void:

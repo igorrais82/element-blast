@@ -762,6 +762,8 @@ func _apply_sand_events(events: Dictionary) -> int:
 				points += 4 * count
 			"ignite", "grow", "absorb", "release", "spore":
 				points += count
+			"rust", "amalgam":
+				points += maxi(1, int(count / 3.0))
 			"freeze", "condense", "solidify":
 				points += maxi(1, int(count / 3.0))
 			"shatter":

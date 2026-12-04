@@ -5,10 +5,11 @@ extends Control
 
 signal invalid_attempt
 signal piece_picked
+signal style_changed(style_name: String)
 
 var rows := 8
 var cols := 8
-const TEXT_WIDTH := 300.0
+const TEXT_WIDTH := 520.0
 
 static var PALETTE := {
 	"stone": {
@@ -379,6 +380,11 @@ func _draw_board() -> void:
 	var panel := board_rect.grow(cell_gap * 0.85)
 	_round_rect(panel, cell_size * 0.16, ThemeKit.board_panel(accent),
 		ThemeKit.board_border(), 1)
+	if visual_style == 1:
+		_round_outline(panel, cell_size * 0.16, Color(1, 1, 1, 0.18), 2.0)
+	elif visual_style == 2:
+		_round_outline(panel, cell_size * 0.16,
+			Color(accent.r, accent.g, accent.b, 0.42), 3.0)
 
 	for r in rows:
 		for c in cols:
@@ -652,14 +658,54 @@ func _apply_cell_pattern(element: String, color: Color, u: float, v: float,
 					color = color.lerp(Color(1.0, 0.78, 0.90), 0.38)
 			if center.length() < 0.055:
 				color = color.lerp(Color(1.0, 0.95, 0.55), 0.65)
-		"iron", "copper", "gold", "silver", "lead", "tin", "titanium":
+		"iron":
 			var brushed := sin((u * 18.0 + v * 5.0 + float(variant) * 2.0) * PI)
-			if brushed > 0.82:
+			if brushed > 0.86:
+				color = color.lightened(0.10)
+			for k in 3:
+				var rx := 0.25 + 0.25 * k
+				var ry := 0.30 + 0.20 * (k % 2)
+				if Vector2(u - rx, v - ry).length() < 0.025:
+					color = color.darkened(0.20)
+		"copper":
+			var band := sin((u * 7.0 + v * 13.0 + float(variant) * 1.5) * PI)
+			if band > 0.72:
 				color = color.lightened(0.12)
-			elif brushed < -0.84:
+			elif band < -0.82:
+				color = color.darkened(0.10)
+			if absf((u - v) - 0.10) < 0.012:
+				color = color.lerp(Color(1.0, 0.85, 0.60), 0.30)
+		"gold":
+			var glitter := Vector2(u - (0.30 + offset), v - (0.34 - offset)).length()
+			var glitter2 := Vector2(u - (0.68 - offset), v - (0.62 + offset)).length()
+			if glitter < 0.022 or glitter2 < 0.018:
+				color = color.lerp(Color(1.0, 1.0, 0.78), 0.65)
+			if absf((u + v) - 0.55) < 0.014:
+				color = color.lerp(Color.WHITE, 0.34)
+		"silver":
+			if absf(u - 0.34) < 0.018 or absf(u - 0.66) < 0.012:
+				color = color.lerp(Color.WHITE, 0.36)
+			if absf((u + v) - (0.52 + offset)) < 0.010:
+				color = color.lightened(0.14)
+		"lead":
+			if Vector2(u - (0.35 + offset), v - (0.42 - offset)).length() < 0.080 \
+					or Vector2(u - (0.68 - offset), v - (0.62 + offset)).length() < 0.055:
+				color = color.darkened(0.16)
+			var grit := sin(float(px) * 11.0 + float(py) * 7.0) * 0.5 + 0.5
+			if grit > 0.85:
+				color = color.lightened(0.08)
+		"tin":
+			for k in 4:
+				if absf(v - (0.18 + 0.20 * k + offset * 0.2)) < 0.012:
+					color = color.lerp(Color.WHITE, 0.28)
+			if absf((u - v) + 0.20) < 0.008:
 				color = color.darkened(0.08)
-			if absf((u + v) - 0.68) < 0.010:
-				color = color.lerp(Color.WHITE, 0.30)
+		"titanium":
+			if absf(fmod(u * 9.0 + v * 9.0, 1.0) - 0.5) < 0.06 \
+					or absf(fmod(u * 9.0 - v * 9.0, 1.0) - 0.5) < 0.06:
+				color = color.lerp(Color(0.85, 0.95, 1.0), 0.22)
+			if absf((u + v) - 0.50) < 0.012:
+				color = color.lerp(Color.WHITE, 0.28)
 		"mercury":
 			var wave := absf(v - (0.5 + 0.05 * sin(u * 9.0 + float(variant))))
 			if wave < 0.018:
@@ -866,16 +912,21 @@ func _draw_cell(rect: Rect2, cell: Dictionary, r: int, c: int, mini_mode := fals
 	if visual_style == 1:
 		var gloss_start := rr.position + Vector2(rr.size.x * 0.10, rr.size.y * 0.34)
 		var gloss_end := rr.position + Vector2(rr.size.x * 0.78, rr.size.y * 0.06)
-		draw_line(gloss_start, gloss_end, Color(1, 1, 1, 0.16),
-			maxf(1.0, cell_px * 0.085), true)
-		draw_line(gloss_start + Vector2(0, cell_px * 0.10),
-			gloss_end + Vector2(0, cell_px * 0.10),
-			Color(1, 1, 1, 0.07), maxf(1.0, cell_px * 0.035), true)
+		draw_line(gloss_start, gloss_end, Color(1, 1, 1, 0.28),
+			maxf(1.0, cell_px * 0.13), true)
+		draw_line(gloss_start + Vector2(0, cell_px * 0.13),
+			gloss_end + Vector2(0, cell_px * 0.13),
+			Color(1, 1, 1, 0.14), maxf(1.0, cell_px * 0.045), true)
+		draw_line(rr.position + Vector2(rr.size.x * 0.10, rr.size.y * 0.12),
+			rr.position + Vector2(rr.size.x * 0.90, rr.size.y * 0.12),
+			Color(1, 1, 1, 0.16), maxf(1.0, cell_px * 0.035), true)
 	elif visual_style == 2:
 		var neon: Color = el["light"]
-		neon.a = 0.62 if not mini_mode else 0.45
+		neon.a = 0.16 if mini_mode else 0.22
+		_round_rect(rr.grow(cell_px * 0.05), radius * 1.25, neon)
+		neon.a = 0.85 if not mini_mode else 0.55
 		_round_outline(rr.grow(-cell_px * 0.012), radius, neon,
-			maxf(1.5, cell_px * 0.026))
+			maxf(2.0, cell_px * 0.040))
 
 	var flash_at := float(cell.get("flash", 0.0))
 	if flash_at > 0.0:
@@ -1467,6 +1518,14 @@ func _on_game_event(kind: String, data: Dictionary) -> void:
 				label_pos = _sand_position(int(events["spore"]["x"]), int(events["spore"]["y"]))
 				label_text = "СПОРЫ"
 				label_color = PALETTE["spore"]["light"]
+			elif events.has("rust"):
+				label_pos = _sand_position(int(events["rust"]["x"]), int(events["rust"]["y"]))
+				label_text = "РЖАВЧИНА"
+				label_color = Color("#d08a5c")
+			elif events.has("amalgam"):
+				label_pos = _sand_position(int(events["amalgam"]["x"]), int(events["amalgam"]["y"]))
+				label_text = "АМАЛЬГАМА"
+				label_color = PALETTE["mercury"]["light"]
 			elif events.has("extinguish"):
 				label_pos = _sand_position(int(events["extinguish"]["x"]), int(events["extinguish"]["y"]))
 				label_text = "ПОТУШЕНО"
@@ -1513,6 +1572,10 @@ func _on_game_event(kind: String, data: Dictionary) -> void:
 						color = PALETTE["crystal"]["particle"]
 						_add_ring(pos, color, cell_size * 0.1, cell_size * 1.0, 0.4, 2.0)
 						_burst(pos, Color(0.8, 0.9, 1.0), 5, 1.2)
+					"rust":
+						color = Color("#d08a5c")
+					"amalgam":
+						color = PALETTE["mercury"]["particle"]
 					"extinguish":
 						color = PALETTE["steam"]["particle"]
 					"dissolve":
@@ -1582,9 +1645,16 @@ func _on_game_event(kind: String, data: Dictionary) -> void:
 			awaken_style_counter += 1
 			if awaken_style_counter % 2 == 0:
 				visual_style = (visual_style + 1) % STYLE_NAMES.size()
-				_add_text(board_rect.get_center() - Vector2(0, cell_size * 2.2),
+				var style_color := _temp_accent()
+				_add_text(board_rect.position + Vector2(
+					board_rect.size.x * 0.5, cell_size * 0.9),
 					"СТИЛЬ: " + str(STYLE_NAMES[visual_style]),
-					end_accent, cell_size * 0.42)
+					style_color, cell_size * 0.48)
+				_add_ring(board_rect.get_center(), style_color,
+					cell_size * 0.8, board_rect.size.x * 0.45, 0.7, 4.0)
+				flash = maxf(flash, 0.35)
+				flash_color = style_color
+				style_changed.emit(str(STYLE_NAMES[visual_style]))
 		"start":
 			sand_active = false
 			sand_showing = false

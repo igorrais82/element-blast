@@ -29,6 +29,7 @@ func _ready() -> void:
 	test_events()
 	test_event_elements()
 	test_packs()
+	test_metal_pack()
 	test_board_sizes()
 	test_quantize()
 	test_new_quantize()
@@ -491,6 +492,35 @@ func test_packs() -> void:
 	for name in names:
 		_check(found.has(name), "quantization should keep %s" % name)
 	print("  packs: ok")
+
+
+func test_metal_pack() -> void:
+	var tin := SandSim.new()
+	tin.spawn_block(7, 3, "tin")
+	tin.spawn_block(7, 4, "lava")
+	var tin_before := tin.count_type(SandSim.TIN)
+	for i in 120:
+		tin.step()
+	_check(tin.count_type(SandSim.TIN) < tin_before, "tin should melt near lava")
+
+	var gold := SandSim.new()
+	gold.spawn_block(7, 3, "gold")
+	gold.spawn_block(6, 3, "acid")
+	var gold_before := gold.count_type(SandSim.GOLD)
+	for i in 160:
+		gold.step()
+	_check(gold.count_type(SandSim.GOLD) == gold_before, "gold should resist acid")
+
+	var silver := SandSim.new()
+	silver.spawn_block(7, 3, "silver")
+	silver.spawn_block(6, 3, "acid")
+	var acid_before := silver.count_type(SandSim.ACID)
+	for i in 160:
+		silver.step()
+	_check(silver.count_type(SandSim.WATER) > 0 or
+		silver.count_type(SandSim.ACID) < acid_before,
+		"silver should neutralize some acid")
+	print("  metal pack: ok")
 
 
 func test_board_sizes() -> void:
