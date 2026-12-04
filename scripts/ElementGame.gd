@@ -170,6 +170,7 @@ var surge_scale := 1.0
 var temperature_degrees := TEMP_START_DEG
 var temperature := 0  # band: -2..2
 var current_event: Dictionary = {}
+var queued_event: Dictionary = {}
 var event_active := false
 var event_moves_left := 0
 var event_cooldown_moves := 0
@@ -219,6 +220,7 @@ func reset() -> void:
 	event_active = false
 	event_moves_left = 0
 	event_cooldown_moves = rng.randi_range(EVENT_FIRST_MIN, EVENT_FIRST_MAX)
+	queued_event = EventDefs.pick(rng)
 	last_event = {}
 	set_temperature_degrees(TEMP_START_DEG)
 	_first_refill = true
@@ -271,6 +273,16 @@ func last_event_name() -> String:
 	return str(last_event.get("name", ""))
 
 
+func next_event_name() -> String:
+	return str(queued_event.get("name", ""))
+
+
+func next_event_accent() -> Color:
+	if queued_event.has("accent"):
+		return Color(str(queued_event["accent"]))
+	return temperature_accent(temperature_degrees)
+
+
 func event_background() -> Color:
 	if event_active and current_event.has("bg"):
 		if ThemeKit.is_light() and current_event.has("bg_light"):
@@ -298,6 +310,7 @@ func force_event(id: String, moves := -1) -> void:
 
 func _begin_event(event: Dictionary, moves := -1) -> void:
 	current_event = event
+	queued_event = {}
 	last_event = event
 	event_active = true
 	event_moves_left = moves
@@ -318,6 +331,7 @@ func _end_event() -> void:
 	event_moves_left = 0
 	current_event = {}
 	event_cooldown_moves = rng.randi_range(EVENT_COOLDOWN_MIN, EVENT_COOLDOWN_MAX)
+	queued_event = EventDefs.pick(rng, str(ended.get("id", "")))
 	set_temperature_degrees(TEMP_START_DEG)
 	game_event.emit("event_end", {
 		"event": ended,
@@ -335,14 +349,19 @@ func _tick_event_state(will_awaken: bool) -> bool:
 
 	event_cooldown_moves -= 1
 	if event_cooldown_moves <= 0:
+		if will_awaken:
+			# Let the player see the forecast and start after the phase.
+			event_cooldown_moves = 1
+			return false
 		_start_random_event()
 		return true
 	return false
 
 
 func _start_random_event() -> void:
-	var previous := str(last_event.get("id", ""))
-	var event := EventDefs.pick(rng, previous)
+	var event := queued_event
+	if event.is_empty():
+		event = EventDefs.pick(rng, str(last_event.get("id", "")))
 	if event.is_empty():
 		return
 	_begin_event(event)

@@ -18,6 +18,7 @@ boot_splash/show_image=false
 
 Profile="*res://scripts/Profile.gd"
 Monetization="*res://scripts/Monetization.gd"
+Progression="*res://scripts/Progression.gd"
 
 [display]
 

@@ -31,10 +31,17 @@ var menu_overlay: Control
 var over_overlay: Control
 var pause_overlay: Control
 var tutorial_overlay: Control
+var tutorial_toggle_btn: Button
+var tutorial_elements_section: VBoxContainer
 var settings_overlay: Control
 var store_overlay: Control
 var store_products_box: VBoxContainer
 var store_status_label: Label
+var progress_overlay: Control
+var progress_missions_box: VBoxContainer
+var progress_collection_box: GridContainer
+var progress_stars_label: Label
+var menu_progress_label: Label
 var ad_overlay: Control
 var ad_timer_label: Label
 var ad_close_btn: Button
@@ -94,9 +101,12 @@ func _ready() -> void:
 	_build_settings_overlay()
 	_build_store_overlay()
 	_build_ad_overlay()
+	_build_progress_overlay()
 	Monetization.purchase_completed.connect(_on_purchase_completed)
 	Monetization.purchase_failed.connect(_on_purchase_failed)
 	Monetization.ad_requested.connect(_on_ad_requested)
+	Progression.mission_completed.connect(_on_mission_completed)
+	Progression.collection_changed.connect(_on_collection_changed)
 
 	board_view.set_game(game)
 	board_view.invalid_attempt.connect(_on_invalid_attempt)
@@ -110,6 +120,7 @@ func _ready() -> void:
 	_refresh_event_visuals()
 	_update_hud()
 	menu_best.text = "Рекорд: %d" % Profile.best
+	_update_menu_progress()
 	_show_overlay(menu_overlay)
 	_set_hud_visible(false)
 	if _open_settings_after_reload:
@@ -166,7 +177,20 @@ func _update_event_hud() -> void:
 		event_hud_pill.visible = false
 		return
 	if not game.event_active:
-		event_hud_pill.visible = false
+		if game.event_cooldown_moves > 0 and game.next_event_name() != "":
+			var next_accent := game.next_event_accent()
+			event_hud_label.text = "СЛЕДУЮЩЕЕ: %s · через %d %s" % [
+				game.next_event_name(), game.event_cooldown_moves,
+				_plural_hod(game.event_cooldown_moves)]
+			event_hud_label.add_theme_color_override("font_color",
+				ThemeKit.accent_text(next_accent))
+			event_hud_style.bg_color = Color(next_accent.r, next_accent.g,
+				next_accent.b, 0.08)
+			event_hud_style.border_color = Color(next_accent.r, next_accent.g,
+				next_accent.b, 0.20)
+			event_hud_pill.visible = true
+		else:
+			event_hud_pill.visible = false
 		return
 	var accent: Color = game.event_accent()
 	var moves_text := _plural_hod(game.event_moves_left)
@@ -184,6 +208,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		if ad_overlay != null and ad_overlay.visible:
 			if ad_close_btn != null and not ad_close_btn.disabled:
 				_close_ad()
+			return
+		if store_overlay != null and store_overlay.visible:
+			_hide_store()
+			return
+		if progress_overlay != null and progress_overlay.visible:
+			_hide_progress()
 			return
 		if settings_overlay != null and settings_overlay.visible:
 			_hide_settings()
@@ -398,8 +428,15 @@ func _build_overlays() -> void:
 	shop_btn.pressed.connect(_show_store)
 	menu_body.add_child(shop_btn)
 
+	var progress_btn := _make_button("ПРОГРЕСС", false, 66)
+	progress_btn.add_theme_font_size_override("font_size", 22)
+	progress_btn.pressed.connect(_show_progress)
+	menu_body.add_child(progress_btn)
+
 	menu_best = _centered_label("Рекорд: 0", 24, ThemeKit.text_secondary())
 	menu_body.add_child(menu_best)
+	menu_progress_label = _centered_label("", 16, ThemeKit.text_muted())
+	menu_body.add_child(menu_progress_label)
 
 	# --- game over ---------------------------------------------------------
 	over_overlay = _make_overlay()
@@ -498,11 +535,21 @@ func _build_tutorial_overlay() -> void:
 	for i in step_texts.size():
 		steps.add_child(_tutorial_step(i + 1, str(step_texts[i])))
 
-	body.add_child(_centered_label("СТИХИИ И ИХ ПОВЕДЕНИЕ", 15, ThemeKit.text_muted()))
+	tutorial_toggle_btn = _make_button("ШПАРГАЛКА ПО СТИХИЯМ", false, 50)
+	tutorial_toggle_btn.add_theme_font_size_override("font_size", 18)
+	tutorial_toggle_btn.pressed.connect(_toggle_tutorial_elements)
+	body.add_child(tutorial_toggle_btn)
+
+	tutorial_elements_section = VBoxContainer.new()
+	tutorial_elements_section.add_theme_constant_override("separation", 6)
+	tutorial_elements_section.visible = false
+	body.add_child(tutorial_elements_section)
+	tutorial_elements_section.add_child(
+		_centered_label("СТИХИИ И ИХ ПОВЕДЕНИЕ", 15, ThemeKit.text_muted()))
 	var scroll := ScrollContainer.new()
 	scroll.custom_minimum_size = Vector2(0, 360)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	body.add_child(scroll)
+	tutorial_elements_section.add_child(scroll)
 
 	var list := VBoxContainer.new()
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -574,7 +621,16 @@ func _tutorial_row(entry: Dictionary) -> Control:
 
 func _show_tutorial() -> void:
 	sfx.play("ui")
+	tutorial_elements_section.visible = false
+	tutorial_toggle_btn.text = "ШПАРГАЛКА ПО СТИХИЯМ"
 	_show_overlay(tutorial_overlay)
+
+
+func _toggle_tutorial_elements() -> void:
+	sfx.play("ui")
+	var show := not tutorial_elements_section.visible
+	tutorial_elements_section.visible = show
+	tutorial_toggle_btn.text = "СКРЫТЬ ШПАРГАЛКУ" if show else "ШПАРГАЛКА ПО СТИХИЯМ"
 
 
 func _hide_tutorial() -> void:
@@ -798,6 +854,134 @@ func _update_ad_ui(delta: float) -> void:
 	else:
 		ad_timer_label.text = "Можно закрыть"
 		ad_close_btn.disabled = false
+
+
+# ---------------------------------------------------------------------------
+# Progression
+# ---------------------------------------------------------------------------
+
+func _update_menu_progress() -> void:
+	if menu_progress_label == null:
+		return
+	menu_progress_label.text = "★ %d · Коллекция %d/%d" % [
+		Progression.stars, Progression.collection_count(),
+		ElementInfo.ELEMENTS.size()]
+
+
+func _build_progress_overlay() -> void:
+	progress_overlay = _make_overlay(0.82)
+	var panel := _make_panel(620)
+	(progress_overlay.get_node("Center") as CenterContainer).add_child(panel)
+	var body: VBoxContainer = panel.get_node("Margin/Body")
+	body.add_child(_centered_label("ПРОГРЕСС", 24, ThemeKit.text_secondary()))
+	var title := _centered_label("ЗАДАНИЯ И КОЛЛЕКЦИЯ", 44, ThemeKit.text_primary())
+	title.add_theme_font_override("font", _display_font())
+	body.add_child(title)
+	progress_stars_label = _centered_label("", 22, Color("#ffca63"))
+	body.add_child(progress_stars_label)
+
+	body.add_child(_centered_label("ЕЖЕДНЕВНЫЕ ЗАДАНИЯ", 15, ThemeKit.text_muted()))
+	progress_missions_box = VBoxContainer.new()
+	progress_missions_box.add_theme_constant_override("separation", 7)
+	body.add_child(progress_missions_box)
+
+	body.add_child(_centered_label("КОЛЛЕКЦИЯ СТИХИЙ", 15, ThemeKit.text_muted()))
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(0, 280)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	body.add_child(scroll)
+	progress_collection_box = GridContainer.new()
+	progress_collection_box.columns = 2
+	progress_collection_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	progress_collection_box.add_theme_constant_override("h_separation", 8)
+	progress_collection_box.add_theme_constant_override("v_separation", 6)
+	scroll.add_child(progress_collection_box)
+
+	var back_btn := _make_button("НАЗАД", false, 62)
+	back_btn.pressed.connect(_hide_progress)
+	body.add_child(back_btn)
+
+
+func _refresh_progress() -> void:
+	if progress_missions_box == null:
+		return
+	progress_stars_label.text = "★ %d" % Progression.stars
+	for child in progress_missions_box.get_children():
+		progress_missions_box.remove_child(child)
+		child.queue_free()
+	for mission in Progression.missions:
+		var row := PanelContainer.new()
+		var bg := ThemeKit.button_secondary_bg()
+		row.add_theme_stylebox_override("panel",
+			_flat(bg, 16, ThemeKit.panel_border(), 1, 12, 8))
+		progress_missions_box.add_child(row)
+		var line := HBoxContainer.new()
+		line.add_theme_constant_override("separation", 10)
+		row.add_child(line)
+		var col := VBoxContainer.new()
+		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		col.add_theme_constant_override("separation", 2)
+		line.add_child(col)
+		col.add_child(_label(str(mission["title"]), 19, ThemeKit.text_primary()))
+		var desc := _label(str(mission["desc"]), 14, ThemeKit.text_secondary())
+		desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		desc.custom_minimum_size = Vector2(400, 0)
+		col.add_child(desc)
+		var done := bool(mission["done"])
+		var status := _label("ГОТОВО" if done else "%d / %d" % [
+			int(mission["progress"]), int(mission["goal"])],
+			17, Color("#ffca63") if done else ThemeKit.text_muted())
+		status.custom_minimum_size = Vector2(100, 0)
+		status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		line.add_child(status)
+
+	for child in progress_collection_box.get_children():
+		progress_collection_box.remove_child(child)
+		child.queue_free()
+	for entry in ElementInfo.ELEMENTS:
+		progress_collection_box.add_child(_collection_chip(entry))
+
+
+func _collection_chip(entry: Dictionary) -> PanelContainer:
+	var name := str(entry.get("name", ""))
+	var color := Color(str(entry.get("color", "#ffffff")))
+	var found := Progression.is_discovered_name(name)
+	var panel := PanelContainer.new()
+	var bg := Color(color.r, color.g, color.b, 0.13) if found else Color(1, 1, 1, 0.035)
+	var border := Color(color.r, color.g, color.b, 0.34) if found \
+		else Color(1, 1, 1, 0.06)
+	panel.add_theme_stylebox_override("panel", _flat(bg, 11, border, 1, 8, 6))
+	var label := _label(("★ " if found else "· ") + name, 15,
+		ThemeKit.chip_text(color) if found else ThemeKit.text_muted())
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	panel.add_child(label)
+	return panel
+
+
+func _show_progress() -> void:
+	sfx.play("ui")
+	_refresh_progress()
+	_show_overlay(progress_overlay)
+
+
+func _hide_progress() -> void:
+	sfx.play("ui")
+	_hide_overlay(progress_overlay)
+
+
+func _on_mission_completed(mission: Dictionary) -> void:
+	sfx.play("combo")
+	_update_menu_progress()
+	if progress_overlay != null and progress_overlay.visible:
+		_refresh_progress()
+	_show_banner("ЗАДАНИЕ ВЫПОЛНЕНО",
+		"%s · ★ +1" % str(mission.get("title", "")))
+
+
+func _on_collection_changed() -> void:
+	_update_menu_progress()
+	if progress_overlay != null and progress_overlay.visible:
+		_refresh_progress()
 
 
 # ---------------------------------------------------------------------------
@@ -1060,6 +1244,7 @@ func go_to_menu() -> void:
 	_hide_overlay(over_overlay)
 	_hide_overlay(pause_overlay)
 	menu_best.text = "Рекорд: %d" % Profile.best
+	_update_menu_progress()
 	display_score = 0.0
 	score_label.text = "0"
 	charge_value = 1.0
@@ -1262,22 +1447,31 @@ func _on_game_event(kind: String, data: Dictionary) -> void:
 			_update_hud()
 			_update_temperature_ui(true)
 			sfx.play("crystallize")
+			Progression.record("event_end", 1)
 			_show_banner("ЗАТИШЬЕ", "%s · событие ушло" % str(data.get("event", {}).get("name", "")))
 		"place":
 			sfx.play("place")
 			_play_place_element(str(data.get("element", "")))
+			Progression.record("place", 1)
+			Progression.discover(str(data.get("element", "")))
 			_update_hud()
 			_bump_score()
 		"clear":
 			if int(data.get("lines", 1)) > 1:
 				sfx.play("combo")
+				Progression.record("combo", 1)
 			else:
 				sfx.play("clear")
+			Progression.record("lines", int(data.get("lines", 1)))
 			_update_hud()
 			_bump_score()
 		"sand_reactions":
 			_update_hud()
 			var events: Dictionary = data.get("events", {})
+			if events.has("obsidian"):
+				Progression.record("obsidian", int(events["obsidian"]["count"]))
+			if events.has("glass"):
+				Progression.record("glass", int(events["glass"]["count"]))
 			if events.has("explode"):
 				sfx.play("explosion", 0.96)
 				reaction_cd = 0.24
@@ -1307,6 +1501,7 @@ func _on_game_event(kind: String, data: Dictionary) -> void:
 			_play_surge_sound(str(data.get("kind", "")))
 		"awaken_start":
 			sfx.play("awaken")
+			Progression.record("awakening", 1)
 			if game.event_active:
 				banner_sub.text = "%s · %d°C · %s" % [
 					game.event_name(), game.temperature_degrees, game.event_tagline()]
@@ -1317,6 +1512,10 @@ func _on_game_event(kind: String, data: Dictionary) -> void:
 			_update_hud()
 		"awaken_end":
 			sfx.play("crystallize")
+			for row in game.board:
+				for cell in row:
+					if cell != null:
+						Progression.discover(str(cell.get("t", "")))
 			_update_hud()
 		"game_over":
 			sfx.play("game_over")
@@ -1442,6 +1641,8 @@ func _handle_cli() -> void:
 		_show_settings()
 	elif screen == "store":
 		_show_store()
+	elif screen == "progress":
+		_show_progress()
 	elif screen == "ad":
 		_on_ad_requested("debug")
 	elif screen == "gameover":
