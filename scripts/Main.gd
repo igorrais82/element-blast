@@ -54,6 +54,7 @@ var complete_stats: Label
 var complete_next_btn: Button
 var complete_retry_btn: Button
 var daily_button: Button
+var menu_progress_btn: Button
 var campaign_hud_pill: PanelContainer
 var campaign_hud_label: Label
 var campaign_hud_style: StyleBoxFlat
@@ -462,40 +463,41 @@ func _build_overlays() -> void:
 	pulse.tween_property(play_button, "modulate", Color(1, 1, 1, 1), 0.9) \
 		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
-	var campaign_btn := _make_button("КАМПАНИЯ", false, 60)
-	campaign_btn.add_theme_font_size_override("font_size", 21)
+	var campaign_btn := _make_button("КАМПАНИЯ", true, 74)
+	campaign_btn.add_theme_font_size_override("font_size", 26)
 	campaign_btn.pressed.connect(_show_campaign)
 	menu_body.add_child(campaign_btn)
 
-	var endless_btn := _make_button("БЕСКОНЕЧНЫЙ РЕЖИМ", false, 60)
-	endless_btn.add_theme_font_size_override("font_size", 21)
+	var endless_btn := _make_button("БЕСКОНЕЧНЫЙ РЕЖИМ", true, 74)
+	endless_btn.add_theme_font_size_override("font_size", 24)
 	endless_btn.pressed.connect(start_endless)
 	menu_body.add_child(endless_btn)
 
-	daily_button = _make_button("ЕЖЕДНЕВНАЯ НАГРАДА", false, 54)
-	daily_button.add_theme_font_size_override("font_size", 18)
-	daily_button.pressed.connect(_claim_daily)
-	menu_body.add_child(daily_button)
+	var utility_grid := GridContainer.new()
+	utility_grid.columns = 2
+	utility_grid.add_theme_constant_override("h_separation", 8)
+	utility_grid.add_theme_constant_override("v_separation", 8)
+	menu_body.add_child(utility_grid)
 
-	var tutorial_btn := _make_button("ОБУЧЕНИЕ", false, 60)
-	tutorial_btn.add_theme_font_size_override("font_size", 21)
+	var tutorial_btn := _make_button("ОБУЧЕНИЕ", false, 46)
+	tutorial_btn.add_theme_font_size_override("font_size", 15)
 	tutorial_btn.pressed.connect(_show_tutorial)
-	menu_body.add_child(tutorial_btn)
+	utility_grid.add_child(tutorial_btn)
 
-	var settings_btn := _make_button("НАСТРОЙКИ", false, 60)
-	settings_btn.add_theme_font_size_override("font_size", 21)
-	settings_btn.pressed.connect(_show_settings)
-	menu_body.add_child(settings_btn)
-
-	var shop_btn := _make_button("МАГАЗИН", false, 60)
-	shop_btn.add_theme_font_size_override("font_size", 21)
+	var shop_btn := _make_button("МАГАЗИН", false, 46)
+	shop_btn.add_theme_font_size_override("font_size", 15)
 	shop_btn.pressed.connect(_show_store)
-	menu_body.add_child(shop_btn)
+	utility_grid.add_child(shop_btn)
 
-	var progress_btn := _make_button("ПРОГРЕСС", false, 60)
-	progress_btn.add_theme_font_size_override("font_size", 21)
-	progress_btn.pressed.connect(_show_progress)
-	menu_body.add_child(progress_btn)
+	menu_progress_btn = _make_button("ПРОГРЕСС", false, 46)
+	menu_progress_btn.add_theme_font_size_override("font_size", 15)
+	menu_progress_btn.pressed.connect(_show_progress)
+	utility_grid.add_child(menu_progress_btn)
+
+	var settings_btn := _make_button("НАСТРОЙКИ", false, 46)
+	settings_btn.add_theme_font_size_override("font_size", 15)
+	settings_btn.pressed.connect(_show_settings)
+	utility_grid.add_child(settings_btn)
 
 	menu_best = _centered_label("Рекорд: 0", 24, ThemeKit.text_secondary())
 	menu_body.add_child(menu_best)
@@ -927,11 +929,10 @@ func _update_ad_ui(delta: float) -> void:
 func _update_menu_progress() -> void:
 	if menu_progress_label == null:
 		return
-	menu_progress_label.text = "★ %d · Кампания %d/%d\nКоллекция %d/%d · Достижения %d/%d" % [
+	menu_progress_label.text = "★ %d · Кампания %d/%d · Коллекция %d/%d" % [
 		Progression.stars,
 		Progression.campaign_completed_count(), CampaignData.count(),
-		Progression.collection_count(), ElementInfo.ELEMENTS.size(),
-		Progression.achievement_count(), Progression.ACHIEVEMENTS.size()]
+		Progression.collection_count(), ElementInfo.ELEMENTS.size()]
 
 
 func _build_progress_overlay() -> void:
@@ -945,6 +946,11 @@ func _build_progress_overlay() -> void:
 	body.add_child(title)
 	progress_stars_label = _centered_label("", 22, Color("#ffca63"))
 	body.add_child(progress_stars_label)
+
+	daily_button = _make_button("ЕЖЕДНЕВНАЯ НАГРАДА", false, 54)
+	daily_button.add_theme_font_size_override("font_size", 18)
+	daily_button.pressed.connect(_claim_daily)
+	body.add_child(daily_button)
 
 	body.add_child(_centered_label("ЕЖЕДНЕВНЫЕ ЗАДАНИЯ", 15, ThemeKit.text_muted()))
 	progress_missions_box = VBoxContainer.new()
@@ -1056,6 +1062,7 @@ func _collection_chip(entry: Dictionary) -> PanelContainer:
 
 func _show_progress() -> void:
 	sfx.play("ui")
+	_refresh_daily_button()
 	_refresh_progress()
 	_show_overlay(progress_overlay)
 
@@ -1213,14 +1220,17 @@ func _stars_text(earned: int) -> String:
 
 
 func _refresh_daily_button() -> void:
-	if daily_button == null:
-		return
-	if Progression.can_claim_daily():
-		daily_button.disabled = false
-		daily_button.text = "ЕЖЕДНЕВНАЯ НАГРАДА: +%d★" % Progression.daily_reward_preview()
-	else:
-		daily_button.disabled = true
-		daily_button.text = "НАГРАДА ЗАВТРА · СЕРИЯ %d" % Progression.daily_streak
+	var claimable := Progression.can_claim_daily()
+	var preview := Progression.daily_reward_preview()
+	if daily_button != null:
+		if claimable:
+			daily_button.disabled = false
+			daily_button.text = "ЕЖЕДНЕВНАЯ НАГРАДА: +%d★" % preview
+		else:
+			daily_button.disabled = true
+			daily_button.text = "НАГРАДА ЗАВТРА · СЕРИЯ %d" % Progression.daily_streak
+	if menu_progress_btn != null:
+		menu_progress_btn.text = ("ПРОГРЕСС · ★+%d" % preview) if claimable else "ПРОГРЕСС"
 
 
 func _claim_daily() -> void:
@@ -1229,11 +1239,12 @@ func _claim_daily() -> void:
 		_refresh_daily_button()
 		return
 	sfx.play("combo")
-	daily_button.text = "ПОЛУЧЕНО: +%d★ · СЕРИЯ %d" % [reward, Progression.daily_streak]
-	daily_button.pivot_offset = daily_button.size * 0.5
-	daily_button.scale = Vector2(1.08, 1.08)
-	create_tween().tween_property(daily_button, "scale", Vector2.ONE, 0.28) \
-		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if daily_button != null:
+		daily_button.text = "ПОЛУЧЕНО: +%d★ · СЕРИЯ %d" % [reward, Progression.daily_streak]
+		daily_button.pivot_offset = daily_button.size * 0.5
+		daily_button.scale = Vector2(1.08, 1.08)
+		create_tween().tween_property(daily_button, "scale", Vector2.ONE, 0.28) \
+			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_update_menu_progress()
 
 
