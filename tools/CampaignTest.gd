@@ -31,7 +31,8 @@ func _ready() -> void:
 	_check(main.briefing_open, "large level briefing should open on level start")
 	_check(main.briefing_goal.get_theme_font_size("font_size") >= 36,
 		"briefing goal should be displayed in huge font")
-	_check(int(level["goal"]) >= 8, "first level should be lengthened to at least 8 lines")
+	_check(int(level["goal"]) == 6 and int(level["moves"]) >= 36,
+		"first level should be easier: 6 lines with a generous move budget")
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
 	click.pressed = true

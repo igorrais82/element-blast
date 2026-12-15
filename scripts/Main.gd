@@ -9,6 +9,9 @@ const PLAY_ICON := preload("res://assets/icons/icon_play.svg")
 const SHOP_ICON := preload("res://assets/icons/icon_shop.svg")
 const ENDLESS_ICON := preload("res://assets/icons/icon_endless.svg")
 const LEVELS_ICON := preload("res://assets/icons/icon_levels.svg")
+const NO_ADS_ICON := preload("res://assets/icons/icon_no_ads.svg")
+const PACK_METALS_ICON := preload("res://assets/icons/icon_pack_metals.svg")
+const PACK_FLORA_ICON := preload("res://assets/icons/icon_pack_flora.svg")
 
 var game: ElementGame
 var board_view: BoardView
@@ -496,31 +499,23 @@ func _build_overlays() -> void:
 	menu_best = _centered_label("Рекорд: 0", 24, ThemeKit.text_secondary())
 	menu_body.add_child(menu_best)
 
-	# Side icon buttons: tutorial, reward/progress and settings.
-	var side_bar := VBoxContainer.new()
-	side_bar.name = "SideIcons"
-	side_bar.add_theme_constant_override("separation", 12)
-	menu_overlay.add_child(side_bar)
-	side_bar.anchor_left = 1.0
-	side_bar.anchor_right = 1.0
-	side_bar.anchor_top = 0.5
-	side_bar.anchor_bottom = 0.5
-	side_bar.offset_left = -86
-	side_bar.offset_right = -22
-	side_bar.offset_top = -108
-	side_bar.offset_bottom = 108
+	# Bottom icon row inside the panel: tutorial, reward/progress and settings.
+	var icon_row := HBoxContainer.new()
+	icon_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	icon_row.add_theme_constant_override("separation", 18)
+	menu_body.add_child(icon_row)
 
-	var tutorial_icon := _side_icon_button(TUTORIAL_ICON, "Обучение")
+	var tutorial_icon := _menu_icon_button(TUTORIAL_ICON, "Обучение")
 	tutorial_icon.pressed.connect(_show_tutorial)
-	side_bar.add_child(tutorial_icon)
+	icon_row.add_child(tutorial_icon)
 
-	menu_reward_btn = _side_icon_button(REWARD_ICON, "Прогресс и награда")
+	menu_reward_btn = _menu_icon_button(REWARD_ICON, "Прогресс и награда", Color("#ffca63"))
 	menu_reward_btn.pressed.connect(_show_progress)
-	side_bar.add_child(menu_reward_btn)
+	icon_row.add_child(menu_reward_btn)
 
-	var settings_icon := _side_icon_button(SETTINGS_ICON, "Настройки")
+	var settings_icon := _menu_icon_button(SETTINGS_ICON, "Настройки")
 	settings_icon.pressed.connect(_show_settings)
-	side_bar.add_child(settings_icon)
+	icon_row.add_child(settings_icon)
 
 	# --- game over ---------------------------------------------------------
 	over_overlay = _make_overlay()
@@ -826,13 +821,34 @@ func _refresh_store() -> void:
 			_flat(bg, 18, ThemeKit.panel_border(), 1, 14, 10))
 		store_products_box.add_child(row)
 
+		var outer := HBoxContainer.new()
+		outer.add_theme_constant_override("separation", 12)
+		row.add_child(outer)
+
+		var icon_color := _product_color(id)
+		var icon_wrap := PanelContainer.new()
+		icon_wrap.custom_minimum_size = Vector2(64, 64)
+		icon_wrap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		icon_wrap.add_theme_stylebox_override("panel",
+			_flat(Color(icon_color.r, icon_color.g, icon_color.b, 0.14), 18,
+				Color(icon_color.r, icon_color.g, icon_color.b, 0.35), 1, 8, 8))
+		outer.add_child(icon_wrap)
+		var icon := TextureRect.new()
+		icon.texture = _product_icon(id)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.modulate = icon_color
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		icon_wrap.add_child(icon)
+
 		var col := VBoxContainer.new()
+		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		col.add_theme_constant_override("separation", 4)
-		row.add_child(col)
+		outer.add_child(col)
 		col.add_child(_label(str(entry["title"]), 22, ThemeKit.text_primary()))
 		var desc := _label(str(entry["desc"]), 15, ThemeKit.text_secondary())
 		desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		desc.custom_minimum_size = Vector2(500, 0)
+		desc.custom_minimum_size = Vector2(410, 0)
 		col.add_child(desc)
 
 		var line := HBoxContainer.new()
@@ -847,6 +863,28 @@ func _refresh_store() -> void:
 		buy.custom_minimum_size = Vector2(180, 48)
 		buy.pressed.connect(_buy_product.bind(id))
 		line.add_child(buy)
+
+
+func _product_icon(id: String) -> Texture2D:
+	match id:
+		"remove_ads":
+			return NO_ADS_ICON
+		"pack_metals":
+			return PACK_METALS_ICON
+		"pack_flora":
+			return PACK_FLORA_ICON
+	return null
+
+
+func _product_color(id: String) -> Color:
+	match id:
+		"remove_ads":
+			return Color("#ff7b5c")
+		"pack_metals":
+			return Color("#9fb8e8")
+		"pack_flora":
+			return Color("#5fd17a")
+	return ThemeKit.text_primary()
 
 
 func _show_store() -> void:
@@ -1370,7 +1408,7 @@ func _refresh_daily_button() -> void:
 		var border := Color(1.0, 0.79, 0.39, 0.85) if claimable \
 			else ThemeKit.button_secondary_border()
 		menu_reward_btn.add_theme_stylebox_override("normal", _flat(
-			ThemeKit.button_secondary_bg(), 31, border, 2 if claimable else 1, 10, 10))
+			ThemeKit.button_secondary_bg(), 17, border, 2 if claimable else 1, 11, 11))
 
 
 func _claim_daily() -> void:
@@ -1633,11 +1671,12 @@ func _icon_button(icon: Texture2D, tooltip: String) -> Button:
 	return button
 
 
-func _side_icon_button(icon: Texture2D, tooltip: String) -> Button:
+func _menu_icon_button(icon: Texture2D, tooltip: String,
+		tint := Color(0, 0, 0, 0)) -> Button:
 	var button := _icon_button(icon, tooltip)
-	button.custom_minimum_size = Vector2(62, 62)
+	button.custom_minimum_size = Vector2(56, 56)
 	button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	var icon_color := ThemeKit.text_primary()
+	var icon_color := tint if tint.a > 0.0 else ThemeKit.text_primary()
 	button.add_theme_color_override("icon_normal_color", icon_color)
 	button.add_theme_color_override("icon_hover_color", icon_color)
 	button.add_theme_color_override("icon_pressed_color", icon_color)
@@ -1648,8 +1687,8 @@ func _side_icon_button(icon: Texture2D, tooltip: String) -> Button:
 		elif state == "pressed":
 			bg = ThemeKit.button_secondary_pressed()
 		button.add_theme_stylebox_override(state,
-			_flat(bg, 31, ThemeKit.button_secondary_border(), 1, 10, 10))
-	button.add_theme_stylebox_override("focus", _flat(Color(0, 0, 0, 0), 31))
+			_flat(bg, 17, ThemeKit.button_secondary_border(), 1, 11, 11))
+	button.add_theme_stylebox_override("focus", _flat(Color(0, 0, 0, 0), 17))
 	return button
 
 

@@ -5,8 +5,8 @@ extends RefCounted
 static var LEVELS := [
 	{
 		"id": 1, "title": "ПЕРВЫЕ ЛИНИИ",
-		"desc": "Собери 8 линий.",
-		"type": "lines", "goal": 8, "moves": 26, "size": 8, "event": "",
+		"desc": "Собери 6 линий.",
+		"type": "lines", "goal": 6, "moves": 36, "size": 8, "event": "",
 	},
 	{
 		"id": 2, "title": "СТЕКЛОДУВ",
