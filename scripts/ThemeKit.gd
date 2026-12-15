@@ -107,6 +107,22 @@ static func button_secondary_text() -> Color:
 	return Color("#1e2a44") if is_light() else Color("#e6eeff")
 
 
+static func button_shop() -> Color:
+	return Color("#f09a1a") if is_light() else Color("#ffb84a")
+
+
+static func button_shop_hover() -> Color:
+	return Color("#ffab32") if is_light() else Color("#ffca6e")
+
+
+static func button_shop_pressed() -> Color:
+	return Color("#d9860c") if is_light() else Color("#e9a336")
+
+
+static func button_shop_text() -> Color:
+	return Color("#ffffff") if is_light() else Color("#231500")
+
+
 static func chip_bg(color: Color) -> Color:
 	return Color(color.r, color.g, color.b, 0.13) if is_light() \
 		else Color(color.r, color.g, color.b, 0.11)

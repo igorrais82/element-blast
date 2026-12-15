@@ -473,31 +473,28 @@ func _build_overlays() -> void:
 	endless_btn.pressed.connect(start_endless)
 	menu_body.add_child(endless_btn)
 
-	var utility_grid := GridContainer.new()
-	utility_grid.columns = 2
-	utility_grid.add_theme_constant_override("h_separation", 8)
-	utility_grid.add_theme_constant_override("v_separation", 8)
-	menu_body.add_child(utility_grid)
+	var shop_btn := _make_shop_button(68)
+	shop_btn.pressed.connect(_show_store)
+	menu_body.add_child(shop_btn)
+
+	var utility_row := HBoxContainer.new()
+	utility_row.add_theme_constant_override("separation", 8)
+	menu_body.add_child(utility_row)
 
 	var tutorial_btn := _make_button("ОБУЧЕНИЕ", false, 46)
-	tutorial_btn.add_theme_font_size_override("font_size", 15)
+	tutorial_btn.add_theme_font_size_override("font_size", 14)
 	tutorial_btn.pressed.connect(_show_tutorial)
-	utility_grid.add_child(tutorial_btn)
-
-	var shop_btn := _make_button("МАГАЗИН", false, 46)
-	shop_btn.add_theme_font_size_override("font_size", 15)
-	shop_btn.pressed.connect(_show_store)
-	utility_grid.add_child(shop_btn)
+	utility_row.add_child(tutorial_btn)
 
 	menu_progress_btn = _make_button("ПРОГРЕСС", false, 46)
-	menu_progress_btn.add_theme_font_size_override("font_size", 15)
+	menu_progress_btn.add_theme_font_size_override("font_size", 14)
 	menu_progress_btn.pressed.connect(_show_progress)
-	utility_grid.add_child(menu_progress_btn)
+	utility_row.add_child(menu_progress_btn)
 
 	var settings_btn := _make_button("НАСТРОЙКИ", false, 46)
-	settings_btn.add_theme_font_size_override("font_size", 15)
+	settings_btn.add_theme_font_size_override("font_size", 14)
 	settings_btn.pressed.connect(_show_settings)
-	utility_grid.add_child(settings_btn)
+	utility_row.add_child(settings_btn)
 
 	menu_best = _centered_label("Рекорд: 0", 24, ThemeKit.text_secondary())
 	menu_body.add_child(menu_best)
@@ -1508,6 +1505,27 @@ func _make_button(text: String, primary: bool, height: int) -> Button:
 	button.add_theme_stylebox_override("pressed", pressed)
 	button.add_theme_stylebox_override("focus", _flat(Color(0, 0, 0, 0), 17))
 	button.add_theme_color_override("font_disabled_color", Color(1, 1, 1, 0.28))
+	return button
+
+
+func _make_shop_button(height: int) -> Button:
+	var button := _make_button("МАГАЗИН", false, height)
+	button.add_theme_font_size_override("font_size", 25)
+	var normal := _flat(ThemeKit.button_shop(), 19, Color(0, 0, 0, 0), 0, 24, 14)
+	normal.shadow_color = Color(1.0, 0.62, 0.16, 0.30)
+	normal.shadow_size = 10
+	normal.shadow_offset = Vector2(0, 5)
+	var hover := _flat(ThemeKit.button_shop_hover(), 19, Color(0, 0, 0, 0), 0, 24, 14)
+	hover.shadow_color = Color(1.0, 0.62, 0.16, 0.40)
+	hover.shadow_size = 12
+	hover.shadow_offset = Vector2(0, 5)
+	var pressed := _flat(ThemeKit.button_shop_pressed(), 19, Color(0, 0, 0, 0), 0, 24, 14)
+	button.add_theme_stylebox_override("normal", normal)
+	button.add_theme_stylebox_override("hover", hover)
+	button.add_theme_stylebox_override("pressed", pressed)
+	button.add_theme_color_override("font_color", ThemeKit.button_shop_text())
+	button.add_theme_color_override("font_hover_color", ThemeKit.button_shop_text())
+	button.add_theme_color_override("font_pressed_color", ThemeKit.button_shop_text())
 	return button
 
 
