@@ -28,12 +28,29 @@ func _ready() -> void:
 	_check(main.game.rows == int(level["size"]), "level board size should be applied")
 	_check(main.game.queued_event.is_empty(),
 		"handcrafted levels without events should not schedule random events")
+	_check(main.briefing_open, "large level briefing should open on level start")
+	_check(main.briefing_goal.get_theme_font_size("font_size") >= 36,
+		"briefing goal should be displayed in huge font")
+	_check(CampaignData.min_seconds(level) == 40.0,
+		"every level should require at least 40 seconds")
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	main._on_briefing_gui_input(click)
+	await get_tree().process_frame
+	_check(not main.briefing_open, "tap should close the level briefing")
 
 	main.game.stats["lines"] = int(level["goal"])
 	await get_tree().process_frame
 	await get_tree().process_frame
 	await get_tree().process_frame
-	_check(main.campaign_completed_now, "level should complete when goal is reached")
+	_check(not main.campaign_completed_now,
+		"level should not complete before the 40 second minimum")
+	main.campaign_elapsed = 60.0
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check(main.campaign_completed_now, "level should complete when goal and time are met")
 	_check(main.complete_overlay.visible, "completion overlay should appear")
 	_check(Progression.level_star(1) >= 1, "first level should be marked as completed")
 	_check(Progression.highest_unlocked(CampaignData.count()) >= 2,
@@ -43,6 +60,7 @@ func _ready() -> void:
 	main.start_campaign_level(5)
 	await get_tree().process_frame
 	_check(main.campaign_active, "hazard level should start")
+	main._hide_level_briefing()
 	_check(main.game.board[0][3] != null and str(main.game.board[0][3]["t"]) == "hazard",
 		"forbidden cube should be placed on the board")
 	main._place_debug_cell(1, 3, "stone")
@@ -55,8 +73,13 @@ func _ready() -> void:
 		"fail overlay should explain the forbidden cube (got: %s)" % main.complete_title.text)
 
 	# --- lava + water contact fails the level ------------------------------
+	var time_level: Dictionary = CampaignData.get_level(4)
+	_check(str(time_level.get("type", "")) == "time" \
+		and int(time_level.get("goal", 0)) >= 40,
+		"danger levels should require holding out for 40 seconds")
 	main.start_campaign_level(4)
 	await get_tree().process_frame
+	main._hide_level_briefing()
 	_check(main.game.board[7][1] != null and str(main.game.board[7][1]["t"]) == "lava",
 		"lava should be placed for the separation level")
 	_check(main.game.board[7][6] != null and str(main.game.board[7][6]["t"]) == "water",
