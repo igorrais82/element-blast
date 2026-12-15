@@ -2,6 +2,9 @@ extends Control
 ## Element Blast — UI shell, HUD, overlays, sounds and debug helpers.
 
 const PAUSE_ICON := preload("res://assets/icons/pause.svg")
+const TUTORIAL_ICON := preload("res://assets/icons/icon_tutorial.svg")
+const REWARD_ICON := preload("res://assets/icons/icon_reward.svg")
+const SETTINGS_ICON := preload("res://assets/icons/icon_settings.svg")
 
 var game: ElementGame
 var board_view: BoardView
@@ -43,6 +46,7 @@ var progress_collection_box: GridContainer
 var progress_achievements_box: GridContainer
 var progress_stars_label: Label
 var menu_progress_label: Label
+var mode_overlay: Control
 var campaign_overlay: Control
 var campaign_levels_box: VBoxContainer
 var campaign_progress_label: Label
@@ -54,7 +58,7 @@ var complete_stats: Label
 var complete_next_btn: Button
 var complete_retry_btn: Button
 var daily_button: Button
-var menu_progress_btn: Button
+var menu_reward_btn: Button
 var campaign_hud_pill: PanelContainer
 var campaign_hud_label: Label
 var campaign_hud_style: StyleBoxFlat
@@ -84,8 +88,11 @@ var campaign_level_index := 0
 var campaign_moves_left := 0
 var campaign_moves_used := 0
 var campaign_awakenings := 0
+var campaign_awakenings_done := 0
 var campaign_events_survived := 0
-var campaign_combo_done := false
+var campaign_combos := 0
+var campaign_glass := 0
+var campaign_obsidian := 0
 var campaign_completed_now := false
 var complete_level_index := 0
 var _score_tween: Tween
@@ -128,6 +135,7 @@ func _ready() -> void:
 	_build_ad_overlay()
 	_build_progress_overlay()
 	_build_campaign_overlay()
+	_build_mode_overlay()
 	_build_complete_overlay()
 	Monetization.purchase_completed.connect(_on_purchase_completed)
 	Monetization.purchase_failed.connect(_on_purchase_failed)
@@ -258,6 +266,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		if tutorial_overlay != null and tutorial_overlay.visible:
 			_hide_tutorial()
+			return
+		if mode_overlay != null and mode_overlay.visible:
+			_hide_mode_menu()
 			return
 		if menu_overlay.visible or over_overlay.visible:
 			return
@@ -454,7 +465,7 @@ func _build_overlays() -> void:
 
 	play_button = _make_button("ИГРАТЬ", true, 96)
 	play_button.add_theme_font_size_override("font_size", 34)
-	play_button.pressed.connect(start_game)
+	play_button.pressed.connect(_show_mode_menu)
 	menu_body.add_child(play_button)
 
 	var pulse := create_tween().set_loops()
@@ -463,43 +474,40 @@ func _build_overlays() -> void:
 	pulse.tween_property(play_button, "modulate", Color(1, 1, 1, 1), 0.9) \
 		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
-	var campaign_btn := _make_button("КАМПАНИЯ", true, 74)
-	campaign_btn.add_theme_font_size_override("font_size", 26)
-	campaign_btn.pressed.connect(_show_campaign)
-	menu_body.add_child(campaign_btn)
-
-	var endless_btn := _make_button("БЕСКОНЕЧНЫЙ РЕЖИМ", true, 74)
-	endless_btn.add_theme_font_size_override("font_size", 24)
-	endless_btn.pressed.connect(start_endless)
-	menu_body.add_child(endless_btn)
-
 	var shop_btn := _make_shop_button(68)
 	shop_btn.pressed.connect(_show_store)
 	menu_body.add_child(shop_btn)
-
-	var utility_row := HBoxContainer.new()
-	utility_row.add_theme_constant_override("separation", 8)
-	menu_body.add_child(utility_row)
-
-	var tutorial_btn := _make_button("ОБУЧЕНИЕ", false, 46)
-	tutorial_btn.add_theme_font_size_override("font_size", 14)
-	tutorial_btn.pressed.connect(_show_tutorial)
-	utility_row.add_child(tutorial_btn)
-
-	menu_progress_btn = _make_button("ПРОГРЕСС", false, 46)
-	menu_progress_btn.add_theme_font_size_override("font_size", 14)
-	menu_progress_btn.pressed.connect(_show_progress)
-	utility_row.add_child(menu_progress_btn)
-
-	var settings_btn := _make_button("НАСТРОЙКИ", false, 46)
-	settings_btn.add_theme_font_size_override("font_size", 14)
-	settings_btn.pressed.connect(_show_settings)
-	utility_row.add_child(settings_btn)
 
 	menu_best = _centered_label("Рекорд: 0", 24, ThemeKit.text_secondary())
 	menu_body.add_child(menu_best)
 	menu_progress_label = _centered_label("", 16, ThemeKit.text_muted())
 	menu_body.add_child(menu_progress_label)
+
+	# Side icon buttons: tutorial, reward/progress and settings.
+	var side_bar := VBoxContainer.new()
+	side_bar.name = "SideIcons"
+	side_bar.add_theme_constant_override("separation", 12)
+	menu_overlay.add_child(side_bar)
+	side_bar.anchor_left = 1.0
+	side_bar.anchor_right = 1.0
+	side_bar.anchor_top = 0.5
+	side_bar.anchor_bottom = 0.5
+	side_bar.offset_left = -86
+	side_bar.offset_right = -22
+	side_bar.offset_top = -108
+	side_bar.offset_bottom = 108
+
+	var tutorial_icon := _side_icon_button(TUTORIAL_ICON, "Обучение")
+	tutorial_icon.pressed.connect(_show_tutorial)
+	side_bar.add_child(tutorial_icon)
+
+	menu_reward_btn = _side_icon_button(REWARD_ICON, "Прогресс и награда")
+	menu_reward_btn.pressed.connect(_show_progress)
+	side_bar.add_child(menu_reward_btn)
+
+	var settings_icon := _side_icon_button(SETTINGS_ICON, "Настройки")
+	settings_icon.pressed.connect(_show_settings)
+	side_bar.add_child(settings_icon)
 
 	# --- game over ---------------------------------------------------------
 	over_overlay = _make_overlay()
@@ -1104,6 +1112,60 @@ func _on_achievement_unlocked(achievement: Dictionary) -> void:
 # ---------------------------------------------------------------------------
 
 # ---------------------------------------------------------------------------
+# Play mode menu
+# ---------------------------------------------------------------------------
+
+func _build_mode_overlay() -> void:
+	mode_overlay = _make_overlay(0.80)
+	var panel := _make_panel(500)
+	(mode_overlay.get_node("Center") as CenterContainer).add_child(panel)
+	var body: VBoxContainer = panel.get_node("Margin/Body")
+
+	body.add_child(_centered_label("РЕЖИМ", 22, ThemeKit.text_secondary()))
+	var title := _centered_label("ИГРАТЬ", 54, ThemeKit.text_primary())
+	title.add_theme_font_override("font", _display_font())
+	body.add_child(title)
+
+	var hint := _centered_label(
+		"«Уровни» — 16 заданий с целями.\n«Бесконечно» — свободная игра до заполнения поля.",
+		15, ThemeKit.text_muted())
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint.custom_minimum_size = Vector2(400, 0)
+	body.add_child(hint)
+
+	var levels_btn := _make_button("УРОВНИ", true, 88)
+	levels_btn.add_theme_font_size_override("font_size", 32)
+	levels_btn.pressed.connect(_show_levels_from_mode)
+	body.add_child(levels_btn)
+
+	var endless_btn := _make_button("БЕСКОНЕЧНО", true, 76)
+	endless_btn.add_theme_font_size_override("font_size", 26)
+	endless_btn.pressed.connect(start_endless)
+	body.add_child(endless_btn)
+
+	var back_btn := _make_button("НАЗАД", false, 58)
+	back_btn.pressed.connect(_hide_mode_menu)
+	body.add_child(back_btn)
+
+
+func _show_mode_menu() -> void:
+	sfx.play("ui")
+	_show_overlay(mode_overlay)
+
+
+func _hide_mode_menu() -> void:
+	sfx.play("ui")
+	_hide_overlay(mode_overlay)
+
+
+func _show_levels_from_mode() -> void:
+	sfx.play("ui")
+	_hide_overlay(mode_overlay)
+	_refresh_campaign()
+	_show_overlay(campaign_overlay)
+
+
+# ---------------------------------------------------------------------------
 # Campaign
 # ---------------------------------------------------------------------------
 
@@ -1121,7 +1183,7 @@ func _build_campaign_overlay() -> void:
 	body.add_child(campaign_progress_label)
 
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(0, 540)
+	scroll.custom_minimum_size = Vector2(0, 620)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	body.add_child(scroll)
 	campaign_levels_box = VBoxContainer.new()
@@ -1145,17 +1207,24 @@ func _refresh_campaign() -> void:
 	for i in CampaignData.count():
 		var level := CampaignData.get_level(i)
 		var id := int(level["id"])
-		var btn := _make_button("", false, 68)
-		btn.add_theme_font_size_override("font_size", 15)
+		var btn := _make_button("", false, 88)
+		btn.add_theme_font_size_override("font_size", 14)
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		if id > unlocked:
 			btn.text = "  %d. УРОВЕНЬ ЗАКРЫТ" % id
 			btn.disabled = true
 		else:
 			var earned := Progression.level_star(id)
-			var stars_text := _stars_text(earned) if earned > 0 else "—"
-			btn.text = "  %d. %s\n      %s   %s" % [
-				id, str(level["title"]), CampaignData.goal_text(level), stars_text]
+			var stars_text := _stars_text(earned)
+			var rule := CampaignData.rule_text(level)
+			if rule != "":
+				btn.text = "  %d. %s   %s\n      %s\n      %s" % [
+					id, str(level["title"]), stars_text,
+					CampaignData.goal_text(level), rule]
+			else:
+				btn.text = "  %d. %s   %s\n      %s" % [
+					id, str(level["title"]), stars_text,
+					CampaignData.goal_text(level)]
 			btn.pressed.connect(start_campaign_level.bind(i))
 		campaign_levels_box.add_child(btn)
 
@@ -1226,8 +1295,12 @@ func _refresh_daily_button() -> void:
 		else:
 			daily_button.disabled = true
 			daily_button.text = "НАГРАДА ЗАВТРА · СЕРИЯ %d" % Progression.daily_streak
-	if menu_progress_btn != null:
-		menu_progress_btn.text = ("ПРОГРЕСС · ★+%d" % preview) if claimable else "ПРОГРЕСС"
+	if menu_reward_btn != null:
+		menu_reward_btn.tooltip_text = ("Награда: +%d★" % preview) if claimable else "Прогресс"
+		var border := Color(1.0, 0.79, 0.39, 0.85) if claimable \
+			else ThemeKit.button_secondary_border()
+		menu_reward_btn.add_theme_stylebox_override("normal", _flat(
+			ThemeKit.button_secondary_bg(), 31, border, 2 if claimable else 1, 10, 10))
 
 
 func _claim_daily() -> void:
@@ -1246,18 +1319,24 @@ func _claim_daily() -> void:
 
 
 func _campaign_progress_text(level: Dictionary) -> String:
+	var goal := int(level.get("goal", 0))
 	match str(level.get("type", "score")):
 		"score":
-			return "ЦЕЛЬ %d/%d" % [mini(game.score, int(level["goal"])), int(level["goal"])]
+			return "ЦЕЛЬ %d/%d" % [mini(game.score, goal), goal]
 		"lines":
-			return "ЛИНИИ %d/%d" % [int(game.stats["lines"]), int(level["goal"])]
+			return "ЛИНИИ %d/%d" % [int(game.stats["lines"]), goal]
 		"combo":
-			return "ДВОЙНАЯ ЛИНИЯ · ГОТОВО" if campaign_combo_done \
-				else "СОБЕРИ ДВОЙНУЮ ЛИНИЮ"
+			return "ДВОЙНЫЕ ЛИНИИ %d/%d" % [mini(campaign_combos, goal), goal]
 		"awaken":
-			return "ПРОБУЖДЕНИЯ %d/%d" % [campaign_awakenings, int(level["goal"])]
+			return "ПРОБУЖДЕНИЯ %d/%d" % [campaign_awakenings, goal]
+		"survive":
+			return "ПРОБУЖДЕНИЯ %d/%d" % [campaign_awakenings_done, goal]
 		"event_end":
-			return "СОБЫТИЯ %d/%d" % [campaign_events_survived, int(level["goal"])]
+			return "СОБЫТИЯ %d/%d" % [campaign_events_survived, goal]
+		"glass":
+			return "СТЕКЛО %d/%d" % [mini(campaign_glass, goal), goal]
+		"obsidian":
+			return "ОБСИДИАН %d/%d" % [mini(campaign_obsidian, goal), goal]
 	return "ЦЕЛЬ"
 
 
@@ -1278,17 +1357,24 @@ func _update_campaign_hud() -> void:
 
 
 func _campaign_goal_met(level: Dictionary) -> bool:
+	var goal := int(level.get("goal", 0))
 	match str(level.get("type", "score")):
 		"score":
-			return game.score >= int(level["goal"])
+			return game.score >= goal
 		"lines":
-			return int(game.stats["lines"]) >= int(level["goal"])
+			return int(game.stats["lines"]) >= goal
 		"combo":
-			return campaign_combo_done
+			return campaign_combos >= goal
 		"awaken":
-			return campaign_awakenings >= int(level["goal"])
+			return campaign_awakenings >= goal
+		"survive":
+			return campaign_awakenings_done >= goal
 		"event_end":
-			return campaign_events_survived >= int(level["goal"])
+			return campaign_events_survived >= goal
+		"glass":
+			return campaign_glass >= goal
+		"obsidian":
+			return campaign_obsidian >= goal
 	return false
 
 
@@ -1335,7 +1421,7 @@ func _complete_campaign_level(level: Dictionary) -> void:
 	_update_menu_progress()
 
 
-func _fail_campaign_level(level: Dictionary) -> void:
+func _fail_campaign_level(level: Dictionary, reason := "moves") -> void:
 	if campaign_completed_now:
 		return
 	campaign_completed_now = true
@@ -1344,7 +1430,7 @@ func _fail_campaign_level(level: Dictionary) -> void:
 	if game.mode == "playing" or game.mode == "awakening":
 		game.pause()
 	sfx.play("game_over")
-	complete_title.text = "ХОДЫ ЗАКОНЧИЛИСЬ"
+	complete_title.text = _campaign_fail_title(reason)
 	complete_desc.text = str(level["title"])
 	complete_stars.text = "—"
 	complete_stats.text = "Очки: %d   •   Цель: %s" % [
@@ -1353,6 +1439,21 @@ func _fail_campaign_level(level: Dictionary) -> void:
 	complete_retry_btn.text = "ПОПРОБОВАТЬ СНОВА"
 	_show_overlay(complete_overlay)
 	_set_hud_visible(false)
+
+
+func _campaign_fail_title(reason: String) -> String:
+	match reason:
+		"hazard":
+			return "ЗАДЕТ ОПАСНЫЙ КУБИК"
+		"lava_water":
+			return "ЛАВА ВСТРЕТИЛА ВОДУ"
+		"explode":
+			return "ПРОЗВУЧАЛ ВЗРЫВ"
+		"ignite":
+			return "НАЧАЛСЯ ПОЖАР"
+		"board":
+			return "ПОЛЕ ЗАПОЛНЕНО"
+	return "ХОДЫ ЗАКОНЧИЛИСЬ"
 
 
 # ---------------------------------------------------------------------------
@@ -1453,6 +1554,26 @@ func _icon_button(icon: Texture2D, tooltip: String) -> Button:
 	button.add_theme_stylebox_override("pressed",
 		_flat(ThemeKit.button_secondary_pressed(), 15, ThemeKit.button_secondary_border(), 1, 7, 7))
 	button.add_theme_stylebox_override("focus", _flat(Color(0, 0, 0, 0), 15))
+	return button
+
+
+func _side_icon_button(icon: Texture2D, tooltip: String) -> Button:
+	var button := _icon_button(icon, tooltip)
+	button.custom_minimum_size = Vector2(62, 62)
+	button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var icon_color := ThemeKit.text_primary()
+	button.add_theme_color_override("icon_normal_color", icon_color)
+	button.add_theme_color_override("icon_hover_color", icon_color)
+	button.add_theme_color_override("icon_pressed_color", icon_color)
+	for state in ["normal", "hover", "pressed"]:
+		var bg := ThemeKit.button_secondary_bg()
+		if state == "hover":
+			bg = ThemeKit.button_secondary_hover()
+		elif state == "pressed":
+			bg = ThemeKit.button_secondary_pressed()
+		button.add_theme_stylebox_override(state,
+			_flat(bg, 31, ThemeKit.button_secondary_border(), 1, 10, 10))
+	button.add_theme_stylebox_override("focus", _flat(Color(0, 0, 0, 0), 31))
 	return button
 
 
@@ -1618,27 +1739,43 @@ func start_campaign_level(index: int) -> void:
 		start_endless()
 		return
 	var level := CampaignData.get_level(index)
+	game.random_events = str(level.get("type", "")) == "event_end"
 	campaign_level_index = index
 	campaign_active = true
 	campaign_moves_left = int(level["moves"])
 	campaign_moves_used = 0
 	campaign_awakenings = 0
+	campaign_awakenings_done = 0
 	campaign_events_survived = 0
-	campaign_combo_done = false
+	campaign_combos = 0
+	campaign_glass = 0
+	campaign_obsidian = 0
 	campaign_completed_now = false
 	game.set_board_size(int(level["size"]))
 	_prepare_round()
 	game.start()
 	if str(level.get("event", "")) != "":
 		game.force_event(str(level["event"]))
+	for entry in level.get("prefill", []):
+		_place_debug_cell(int(entry[0]), int(entry[1]), str(entry[2]))
+	for entry in level.get("hazards", []):
+		_place_debug_cell(int(entry[0]), int(entry[1]), "hazard")
 	_refresh_event_visuals()
 	_update_hud()
-	_show_banner("УРОВЕНЬ %d" % int(level["id"]), str(level["title"]))
+	_show_banner("УРОВЕНЬ %d" % int(level["id"]),
+		"%s\n%s" % [str(level["title"]), str(level["desc"])])
+
+
+func _place_debug_cell(r: int, c: int, element: String) -> void:
+	if r < 0 or r >= game.rows or c < 0 or c >= game.cols:
+		return
+	game.board[r][c] = {"t": element, "born": -100.0, "flash": 0.0}
 
 
 func start_endless() -> void:
 	campaign_active = false
 	campaign_completed_now = false
+	game.random_events = true
 	game.set_board_size(Profile.board_size)
 	_prepare_round()
 	game.start()
@@ -1655,6 +1792,7 @@ func _prepare_round() -> void:
 	_hide_overlay(pause_overlay)
 	_hide_overlay(complete_overlay)
 	_hide_overlay(campaign_overlay)
+	_hide_overlay(mode_overlay)
 	_set_hud_visible(true)
 	pause_btn.disabled = false
 	board_view.clear_fx()
@@ -1676,6 +1814,7 @@ func go_to_menu() -> void:
 	_hide_overlay(pause_overlay)
 	_hide_overlay(complete_overlay)
 	_hide_overlay(campaign_overlay)
+	_hide_overlay(mode_overlay)
 	campaign_level_index = Progression.highest_unlocked(CampaignData.count()) - 1
 	menu_best.text = "Рекорд: %d" % Profile.best
 	_refresh_daily_button()
@@ -1904,7 +2043,7 @@ func _on_game_event(kind: String, data: Dictionary) -> void:
 				sfx.play("combo")
 				Progression.record("combo", 1)
 				if campaign_active:
-					campaign_combo_done = true
+					campaign_combos += 1
 			else:
 				sfx.play("clear")
 			Progression.record("lines", int(data.get("lines", 1)))
@@ -1917,6 +2056,23 @@ func _on_game_event(kind: String, data: Dictionary) -> void:
 				Progression.record("obsidian", int(events["obsidian"]["count"]))
 			if events.has("glass"):
 				Progression.record("glass", int(events["glass"]["count"]))
+			if campaign_active:
+				if events.has("obsidian"):
+					campaign_obsidian += int(events["obsidian"]["count"])
+				if events.has("glass"):
+					campaign_glass += int(events["glass"]["count"])
+				var level := CampaignData.get_level(campaign_level_index)
+				if not level.is_empty():
+					var fail_reason := ""
+					if events.has("hazard_contact"):
+						fail_reason = "hazard"
+					else:
+						var rule := str(level.get("fail_on", ""))
+						if rule != "" and events.has(rule):
+							fail_reason = rule
+					if fail_reason != "":
+						_fail_campaign_level(level, fail_reason)
+						return
 			if events.has("explode"):
 				sfx.play("explosion", 0.96)
 				reaction_cd = 0.24
@@ -1959,6 +2115,8 @@ func _on_game_event(kind: String, data: Dictionary) -> void:
 			_update_hud()
 		"awaken_end":
 			sfx.play("crystallize")
+			if campaign_active:
+				campaign_awakenings_done += 1
 			for row in game.board:
 				for cell in row:
 					if cell != null:
@@ -1974,7 +2132,7 @@ func _on_game_event(kind: String, data: Dictionary) -> void:
 				elif _campaign_goal_met(level):
 					_complete_campaign_level(level)
 				else:
-					_fail_campaign_level(level)
+					_fail_campaign_level(level, "board")
 				return
 			sfx.play("game_over")
 			Profile.set_best(int(data.get("best", game.best)))
@@ -2011,6 +2169,8 @@ func _handle_cli() -> void:
 	var screen := ""
 	var event_id := ""
 	var style_id := -1
+	var level_arg := 0
+	var unlock_all := false
 	for arg in args:
 		if arg.begins_with("--shot="):
 			shot_path = arg.substr(7)
@@ -2020,10 +2180,19 @@ func _handle_cli() -> void:
 			screen = arg.substr(9)
 		elif arg.begins_with("--event="):
 			event_id = arg.substr(8)
+		elif arg.begins_with("--level="):
+			level_arg = clampi(int(arg.substr(8)), 1, CampaignData.count())
 		elif arg.begins_with("--style="):
 			style_id = clampi(int(arg.substr(8)), 0, 5)
 		elif arg == "--demo":
 			demo = true
+		elif arg == "--unlock-all":
+			unlock_all = true
+
+	if unlock_all:
+		for i in CampaignData.count():
+			Progression.level_stars[str(i + 1)] = 3
+		_update_menu_progress()
 
 	if delay < 0.0:
 		delay = 3.8 if demo else 1.2
@@ -2031,7 +2200,10 @@ func _handle_cli() -> void:
 	if demo:
 		_run_demo()
 	elif screen == "start":
-		start_game()
+		if level_arg > 0:
+			start_campaign_level(level_arg - 1)
+		else:
+			start_game()
 		if event_id != "":
 			game.force_event(event_id)
 			_refresh_event_visuals()
@@ -2101,6 +2273,8 @@ func _handle_cli() -> void:
 		_show_store()
 	elif screen == "progress":
 		_show_progress()
+	elif screen == "mode":
+		_show_mode_menu()
 	elif screen == "campaign":
 		_show_campaign()
 	elif screen == "complete":

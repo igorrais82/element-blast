@@ -31,7 +31,7 @@ const ACHIEVEMENTS := [
 	{"id": "collector10", "title": "КОЛЛЕКЦИОНЕР", "desc": "Открой 10 стихий.", "kind": "discover", "goal": 10},
 	{"id": "record1000", "title": "РЕКОРДСМЕН", "desc": "Набери 1000 очков за игру.", "kind": "score_max", "goal": 1000},
 	{"id": "traveler5", "title": "ПУТЕШЕСТВЕННИК", "desc": "Пройди 5 уровней кампании.", "kind": "level_complete", "goal": 5},
-	{"id": "legend12", "title": "ЛЕГЕНДА", "desc": "Пройди все 12 уровней.", "kind": "level_complete", "goal": 12},
+	{"id": "legend_all", "title": "ЛЕГЕНДА", "desc": "Пройди все 16 уровней кампании.", "kind": "level_complete", "goal": 16},
 ]
 
 const ID_TO_NAME := {

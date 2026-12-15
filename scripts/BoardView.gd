@@ -164,6 +164,10 @@ static var PALETTE := {
 		"base": Color("#b07a5a"), "light": Color("#e8c0a0"), "dark": Color("#5c3a2a"),
 		"glow": Color(0.8, 0.5, 0.3, 0.10), "particle": Color("#d0a080"),
 	},
+	"hazard": {
+		"base": Color("#ffd23a"), "light": Color("#ffe98a"), "dark": Color("#17140a"),
+		"glow": Color(1.0, 0.78, 0.12, 0.20), "particle": Color("#ffd23a"),
+	},
 }
 
 var game: ElementGame
@@ -449,7 +453,8 @@ func _build_cell_textures() -> void:
 			"fire", "oil", "plant", "gunpowder", "glass",
 			"seaweed", "sponge", "coal", "ash", "snow", "crystal", "spore", "flower",
 			"iron", "copper", "gold", "silver", "lead", "tin", "mercury", "titanium",
-			"mushroom", "moss", "vine", "pollen", "slime", "bone", "shell", "fungus"]:
+			"mushroom", "moss", "vine", "pollen", "slime", "bone", "shell", "fungus",
+			"hazard"]:
 		var variants: Array = []
 		var variants_count := 2 if low_end else 3
 		for variant in variants_count:
@@ -751,6 +756,9 @@ func _apply_cell_pattern(element: String, color: Color, u: float, v: float,
 			var ring := Vector2(u - 0.5, v - 0.5).length()
 			if absf(ring - 0.17) < 0.012 or absf(ring - 0.28) < 0.010:
 				color = color.lerp(Color.WHITE, 0.32)
+		"hazard":
+			var band := fposmod((u + v) * 2.6 + float(variant) * 0.25, 1.0)
+			color = Color("#15161a") if band < 0.5 else Color("#ffd23a")
 	return color
 
 
@@ -775,7 +783,9 @@ func _build_sand_texture() -> void:
 				continue
 
 			var color: Color = _sand_base[type]
-			if type == SandSim.STEAM:
+			if type == SandSim.HAZARD:
+				color = Color("#15161a") if ((x + y) / 4) % 2 == 0 else Color("#ffd23a")
+			elif type == SandSim.STEAM:
 				color = _sand_light[type].lerp(_temp_accent(), 0.30)
 				color.a = 0.60
 			elif type == SandSim.SMOKE:
@@ -920,7 +930,8 @@ func _draw_cell(rect: Rect2, cell: Dictionary, r: int, c: int, mini_mode := fals
 	else:
 		_round_rect(rr, radius, el["base"])
 
-	if visual_style == 1:
+	var allow_style := element != "hazard"
+	if allow_style and visual_style == 1:
 		var gloss_start := rr.position + Vector2(rr.size.x * 0.10, rr.size.y * 0.34)
 		var gloss_end := rr.position + Vector2(rr.size.x * 0.78, rr.size.y * 0.06)
 		draw_line(gloss_start, gloss_end, Color(1, 1, 1, 0.28),
@@ -931,14 +942,14 @@ func _draw_cell(rect: Rect2, cell: Dictionary, r: int, c: int, mini_mode := fals
 		draw_line(rr.position + Vector2(rr.size.x * 0.10, rr.size.y * 0.12),
 			rr.position + Vector2(rr.size.x * 0.90, rr.size.y * 0.12),
 			Color(1, 1, 1, 0.16), maxf(1.0, cell_px * 0.035), true)
-	elif visual_style == 2:
+	elif allow_style and visual_style == 2:
 		var neon: Color = el["light"]
 		neon.a = 0.16 if mini_mode else 0.22
 		_round_rect(rr.grow(cell_px * 0.05), radius * 1.25, neon)
 		neon.a = 0.85 if not mini_mode else 0.55
 		_round_outline(rr.grow(-cell_px * 0.012), radius, neon,
 			maxf(2.0, cell_px * 0.040))
-	elif visual_style == 3:
+	elif allow_style and visual_style == 3:
 		var gold := Color(1.0, 0.84, 0.35, 0.12 if mini_mode else 0.18)
 		_round_rect(rr.grow(cell_px * 0.04), radius * 1.22, gold)
 		_round_outline(rr.grow(-cell_px * 0.014), radius,
@@ -949,7 +960,7 @@ func _draw_cell(rect: Rect2, cell: Dictionary, r: int, c: int, mini_mode := fals
 				rr.size.x * (0.28 + 0.42 * k),
 				rr.size.y * (0.32 + 0.28 * k))
 			draw_circle(sp, maxf(1.0, cell_px * 0.025), Color(1, 1, 0.8, 0.7))
-	elif visual_style == 4:
+	elif allow_style and visual_style == 4:
 		var frost := Color(0.70, 0.92, 1.0, 0.14 if mini_mode else 0.20)
 		_round_rect(rr.grow(cell_px * 0.04), radius * 1.22, frost)
 		_round_outline(rr.grow(-cell_px * 0.014), radius,
@@ -958,7 +969,7 @@ func _draw_cell(rect: Rect2, cell: Dictionary, r: int, c: int, mini_mode := fals
 		draw_line(rr.position + Vector2(rr.size.x * 0.16, rr.size.y * 0.30),
 			rr.position + Vector2(rr.size.x * 0.44, rr.size.y * 0.10),
 			Color(1, 1, 1, 0.42), maxf(1.0, cell_px * 0.022), true)
-	elif visual_style == 5:
+	elif allow_style and visual_style == 5:
 		for k in 3:
 			var cy := 0.28 + 0.22 * k
 			draw_line(

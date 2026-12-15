@@ -52,7 +52,8 @@ const SLIME := 35
 const BONE := 36
 const SHELL := 37
 const FUNGUS := 38
-const TYPE_COUNT := 39
+const HAZARD := 39
+const TYPE_COUNT := 40
 
 const TICK_RATE := 45.0
 const MAX_TICKS := 220
@@ -96,6 +97,7 @@ static var TYPE_NAMES := {
 	BONE: "bone",
 	SHELL: "shell",
 	FUNGUS: "fungus",
+	HAZARD: "hazard",
 }
 static var TYPE_IDS := {
 	"stone": STONE,
@@ -136,6 +138,7 @@ static var TYPE_IDS := {
 	"bone": BONE,
 	"shell": SHELL,
 	"fungus": FUNGUS,
+	"hazard": HAZARD,
 }
 static var NEIGHBORS := [
 	Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 0), Vector2i(-1, 0),
@@ -166,6 +169,7 @@ var _moved_any := false
 var _scan_left := false
 var _explosion_budget := 0
 var _flood_done := false
+var has_hazard := false
 
 
 func _init(board_cells := DEFAULT_CELLS) -> void:
@@ -196,6 +200,18 @@ func spawn_block(block_r: int, block_c: int, element: String) -> void:
 				life[i] = 90 + rng.randi_range(0, 60)
 			elif type == COAL:
 				life[i] = 60 + rng.randi_range(0, 40)
+
+
+func spawn_hazard(block_r: int, block_c: int) -> void:
+	has_hazard = true
+	var y0 := block_r * SUB
+	var x0 := block_c * SUB
+	for y in SUB:
+		var row := (y0 + y) * w + x0
+		for x in SUB:
+			var i := row + x
+			grid[i] = HAZARD
+			life[i] = 0
 
 
 func count_type(type: int) -> int:
@@ -260,7 +276,8 @@ func step() -> Dictionary:
 			if type == EMPTY or type == STONE or type == ICE or type == OBSIDIAN \
 					or type == PLANT or type == GLASS or type == COAL \
 					or type == SPONGE or type == SEAWEED or type == CRYSTAL \
-					or type == FLOWER or (type >= IRON and type != MERCURY \
+					or type == FLOWER or type == HAZARD \
+					or (type >= IRON and type != MERCURY \
 					and type != SLIME and type != POLLEN and type != IRON \
 					and type != LEAD and type != TIN):
 				continue
@@ -299,12 +316,33 @@ func step() -> Dictionary:
 				IRON, LEAD, TIN:
 					_step_sand(x, y, i)
 
+	if has_hazard:
+		_detect_hazard_contact()
+
 	if _moved_any or not _events.is_empty():
 		idle_ticks = 0
 	else:
 		idle_ticks += 1
 	version += 1
 	return _events
+
+
+func _detect_hazard_contact() -> bool:
+	for y in h:
+		var row := y * w
+		for x in w:
+			if int(grid[row + x]) != HAZARD:
+				continue
+			for offset in NEIGHBORS:
+				var nx: int = x + offset.x
+				var ny: int = y + offset.y
+				if nx < 0 or nx >= w or ny < 0 or ny >= h:
+					continue
+				var other := int(grid[ny * w + nx])
+				if other != EMPTY and other != HAZARD:
+					_event("hazard_contact", x, y)
+					return true
+	return false
 
 
 func is_finished(ticks_done: int) -> bool:
@@ -508,6 +546,7 @@ func _react_lava(x: int, y: int, i: int) -> void:
 			life[j] = 40 + rng.randi_range(0, 24)
 			_moved[i] = 1
 			_moved[j] = 1
+			_event("lava_water", nx, ny)
 			_event("obsidian", nx, ny)
 			return
 		elif other == ICE:

@@ -177,6 +177,7 @@ var event_cooldown_moves := 0
 var last_event: Dictionary = {}
 
 var rng := RandomNumberGenerator.new()
+var random_events := true
 var _mode_before_pause := "playing"
 var _first_refill := true
 
@@ -219,8 +220,9 @@ func reset() -> void:
 	current_event = {}
 	event_active = false
 	event_moves_left = 0
-	event_cooldown_moves = rng.randi_range(EVENT_FIRST_MIN, EVENT_FIRST_MAX)
-	queued_event = EventDefs.pick(rng)
+	event_cooldown_moves = rng.randi_range(EVENT_FIRST_MIN, EVENT_FIRST_MAX) \
+		if random_events else 999999
+	queued_event = EventDefs.pick(rng) if random_events else {}
 	last_event = {}
 	set_temperature_degrees(TEMP_START_DEG)
 	_first_refill = true
@@ -330,8 +332,10 @@ func _end_event() -> void:
 	event_active = false
 	event_moves_left = 0
 	current_event = {}
-	event_cooldown_moves = rng.randi_range(EVENT_COOLDOWN_MIN, EVENT_COOLDOWN_MAX)
-	queued_event = EventDefs.pick(rng, str(ended.get("id", "")))
+	event_cooldown_moves = rng.randi_range(EVENT_COOLDOWN_MIN, EVENT_COOLDOWN_MAX) \
+		if random_events else 999999
+	queued_event = EventDefs.pick(rng, str(ended.get("id", ""))) \
+		if random_events else {}
 	set_temperature_degrees(TEMP_START_DEG)
 	game_event.emit("event_end", {
 		"event": ended,
@@ -562,7 +566,7 @@ func clear_lines() -> Dictionary:
 				continue
 			seen[key] = true
 			var cell = board[r][c]
-			if cell != null:
+			if cell != null and str(cell.get("t", "")) != "hazard":
 				cleared.append({"r": r, "c": c, "t": cell["t"]})
 				board[r][c] = null
 	for c in full_cols:
@@ -572,7 +576,7 @@ func clear_lines() -> Dictionary:
 				continue
 			seen[key] = true
 			var cell = board[r][c]
-			if cell != null:
+			if cell != null and str(cell.get("t", "")) != "hazard":
 				cleared.append({"r": r, "c": c, "t": cell["t"]})
 				board[r][c] = null
 
@@ -605,7 +609,10 @@ func begin_awakening() -> void:
 		for c in cols:
 			var cell = board[r][c]
 			if cell != null:
-				sand.spawn_block(r, c, str(cell["t"]))
+				if str(cell.get("t", "")) == "hazard":
+					sand.spawn_hazard(r, c)
+				else:
+					sand.spawn_block(r, c, str(cell["t"]))
 	awaken_timer = 0.0
 	awaken_ticks = 0
 	surge_index = 0
@@ -643,7 +650,8 @@ func update(delta: float) -> void:
 
 	var due := int((awaken_timer - AWAKEN_DELAY) * sand.tick_rate) - awaken_ticks
 	var steps := 0
-	while due > 0 and awaken_ticks < sand.max_ticks and steps < QualitySettings.sand_max_steps:
+	while due > 0 and awaken_ticks < sand.max_ticks \
+			and steps < QualitySettings.sand_max_steps and mode == "awakening":
 		var events := sand.step()
 		awaken_ticks += 1
 		steps += 1
@@ -652,6 +660,8 @@ func update(delta: float) -> void:
 		if not events.is_empty():
 			var points := _apply_sand_events(events)
 			game_event.emit("sand_reactions", {"events": events, "points": points})
+			if mode != "awakening":
+				return
 
 		while surge_index < surge_ticks.size() \
 				and awaken_ticks >= int(surge_ticks[surge_index]):
@@ -700,6 +710,12 @@ func finish_awakening() -> void:
 
 	var result: Array = sand.quantize() if sand != null else []
 	var now := _now()
+	var hazards: Array = []
+	for r in rows:
+		for c in cols:
+			var old_cell = board[r][c]
+			if old_cell != null and str(old_cell.get("t", "")) == "hazard":
+				hazards.append(Vector2i(r, c))
 	var new_board: Array = []
 	for r in rows:
 		var row: Array = []
@@ -712,6 +728,8 @@ func finish_awakening() -> void:
 				var delay := float(r + c) * 0.012
 				row[c] = {"t": element, "born": now + delay, "flash": 0.0}
 		new_board.append(row)
+	for pos in hazards:
+		new_board[pos.x][pos.y] = {"t": "hazard", "born": now, "flash": 0.0}
 	board = new_board
 
 	mode = "playing"
