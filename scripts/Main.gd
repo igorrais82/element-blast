@@ -66,7 +66,6 @@ var briefing_level_label: Label
 var briefing_title: Label
 var briefing_goal: Label
 var briefing_rule: Label
-var briefing_time: Label
 var briefing_open := false
 var daily_button: Button
 var menu_reward_btn: Button
@@ -104,7 +103,6 @@ var campaign_events_survived := 0
 var campaign_combos := 0
 var campaign_glass := 0
 var campaign_obsidian := 0
-var campaign_elapsed := 0.0
 var campaign_completed_now := false
 var complete_level_index := 0
 var _score_tween: Tween
@@ -184,9 +182,6 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	reaction_cd = maxf(0.0, reaction_cd - delta)
-	if campaign_active and not briefing_open and game != null \
-			and (game.mode == "playing" or game.mode == "awakening"):
-		campaign_elapsed += delta
 	if game != null:
 		game.update(delta)
 		_update_live_scoring(delta)
@@ -1312,8 +1307,6 @@ func _build_briefing_overlay() -> void:
 	briefing_rule.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	briefing_rule.custom_minimum_size = Vector2(560, 0)
 	body.add_child(briefing_rule)
-	briefing_time = _centered_label("", 20, ThemeKit.text_muted())
-	body.add_child(briefing_time)
 	body.add_child(_centered_label("НАЖМИ, ЧТОБЫ НАЧАТЬ", 15, ThemeKit.text_muted()))
 
 	briefing_overlay.gui_input.connect(_on_briefing_gui_input)
@@ -1333,10 +1326,6 @@ func _show_level_briefing(level: Dictionary) -> void:
 	var rule := CampaignData.rule_text(level)
 	briefing_rule.text = rule
 	briefing_rule.visible = rule != ""
-	var is_time := str(level.get("type", "")) == "time"
-	briefing_time.visible = not is_time
-	if not is_time:
-		briefing_time.text = "МИНИМУМ %d СЕКУНД" % int(round(CampaignData.min_seconds(level)))
 	_show_overlay(briefing_overlay)
 
 
@@ -1401,12 +1390,7 @@ func _claim_daily() -> void:
 
 func _campaign_progress_text(level: Dictionary) -> String:
 	var goal := int(level.get("goal", 0))
-	var kind := str(level.get("type", "score"))
-	if kind == "time":
-		return "ВРЕМЯ %d/%dс" % [mini(int(campaign_elapsed), goal), goal]
-	if _campaign_goal_met(level) and campaign_elapsed < CampaignData.min_seconds(level):
-		return "ЦЕЛЬ ГОТОВА"
-	match kind:
+	match str(level.get("type", "score")):
 		"score":
 			return "ЦЕЛЬ %d/%d" % [mini(game.score, goal), goal]
 		"lines":
@@ -1415,6 +1399,8 @@ func _campaign_progress_text(level: Dictionary) -> String:
 			return "ДВОЙНЫЕ ЛИНИИ %d/%d" % [mini(campaign_combos, goal), goal]
 		"awaken":
 			return "ПРОБУЖДЕНИЯ %d/%d" % [campaign_awakenings, goal]
+		"survive":
+			return "ПРОБУЖДЕНИЯ %d/%d" % [mini(campaign_awakenings_done, goal), goal]
 		"event_end":
 			return "СОБЫТИЯ %d/%d" % [campaign_events_survived, goal]
 		"glass":
@@ -1434,14 +1420,9 @@ func _update_campaign_hud() -> void:
 	if level.is_empty():
 		campaign_hud_pill.visible = false
 		return
-	var text := "%s · %d %s" % [
+	campaign_hud_label.text = "%s · %d %s" % [
 		_campaign_progress_text(level), campaign_moves_left,
 		_plural_hod(campaign_moves_left)]
-	if str(level.get("type", "")) != "time":
-		var remain := CampaignData.min_seconds(level) - campaign_elapsed
-		if remain > 0.0:
-			text += " · %dс" % int(ceil(remain))
-	campaign_hud_label.text = text
 	campaign_hud_pill.visible = true
 
 
@@ -1456,14 +1437,14 @@ func _campaign_goal_met(level: Dictionary) -> bool:
 			return campaign_combos >= goal
 		"awaken":
 			return campaign_awakenings >= goal
+		"survive":
+			return campaign_awakenings_done >= goal
 		"event_end":
 			return campaign_events_survived >= goal
 		"glass":
 			return campaign_glass >= goal
 		"obsidian":
 			return campaign_obsidian >= goal
-		"time":
-			return campaign_elapsed >= float(goal)
 	return false
 
 
@@ -1474,8 +1455,7 @@ func _check_campaign_state() -> void:
 	if level.is_empty():
 		return
 	if _campaign_goal_met(level):
-		if campaign_elapsed >= CampaignData.min_seconds(level):
-			_complete_campaign_level(level)
+		_complete_campaign_level(level)
 	elif campaign_moves_left <= 0:
 		_fail_campaign_level(level)
 
@@ -1492,9 +1472,9 @@ func _complete_campaign_level(level: Dictionary) -> void:
 	var total_moves := int(level["moves"])
 	var used := campaign_moves_used
 	var earned := 1
-	if used <= int(float(total_moves) * 0.5):
+	if used <= int(ceil(float(total_moves) * 0.8)):
 		earned = 3
-	elif used <= int(float(total_moves) * 0.75):
+	elif used <= int(ceil(float(total_moves) * 0.95)):
 		earned = 2
 	Progression.complete_campaign_level(int(level["id"]), earned)
 	Progression.record_max("score_max", game.score)
@@ -1869,7 +1849,6 @@ func start_campaign_level(index: int) -> void:
 	campaign_combos = 0
 	campaign_glass = 0
 	campaign_obsidian = 0
-	campaign_elapsed = 0.0
 	campaign_completed_now = false
 	game.set_board_size(int(level["size"]))
 	_prepare_round()
@@ -1894,7 +1873,6 @@ func _place_debug_cell(r: int, c: int, element: String) -> void:
 func start_endless() -> void:
 	campaign_active = false
 	campaign_completed_now = false
-	campaign_elapsed = 0.0
 	game.random_events = true
 	game.set_board_size(Profile.board_size)
 	_prepare_round()
@@ -2253,8 +2231,7 @@ func _on_game_event(kind: String, data: Dictionary) -> void:
 				if level.is_empty():
 					campaign_active = false
 					go_to_menu()
-				elif _campaign_goal_met(level) \
-						and campaign_elapsed >= CampaignData.min_seconds(level):
+				elif _campaign_goal_met(level):
 					_complete_campaign_level(level)
 				else:
 					_fail_campaign_level(level, "board")
