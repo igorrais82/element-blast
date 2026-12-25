@@ -178,12 +178,15 @@ var mini := 36.0
 var board_origin := Vector2.ZERO
 var board_rect := Rect2()
 var tray_rect := Rect2()
+var element_label_rect := Rect2()
 
 var drag := {}
 var selected := -1
 var ghost := {}
 var hover_ghost := {}
 var mouse_pos := Vector2.ZERO
+var picked_label_element := ""
+var picked_label_alpha := 0.0
 
 var particles: Array = []
 var texts: Array = []
@@ -283,6 +286,8 @@ func reset_interaction() -> void:
 	selected = -1
 	ghost = {}
 	hover_ghost = {}
+	picked_label_element = ""
+	picked_label_alpha = 0.0
 	queue_redraw()
 
 
@@ -295,6 +300,9 @@ func _calc_layout() -> void:
 	var h := size.y
 	if w < 12.0 or h < 12.0:
 		return
+	if game != null:
+		rows = game.rows
+		cols = game.cols
 	cell_gap = w * 0.001
 	cell_size = (w - cell_gap * (cols - 1.0)) / float(cols)
 	var board_w := cell_size * cols + cell_gap * (cols - 1.0)
@@ -302,7 +310,9 @@ func _calc_layout() -> void:
 	mini = cell_size * 0.56
 	var tray_height := mini * 4.0 + cell_size * 0.10
 	var tray_gap := w * 0.032
-	var total_height := board_h + tray_gap + tray_height
+	var label_gap := tray_gap * 0.32
+	var label_height := cell_size * 0.46
+	var total_height := board_h + tray_gap + tray_height + label_gap + label_height
 
 	if total_height > h:
 		var factor := h / total_height
@@ -313,6 +323,8 @@ func _calc_layout() -> void:
 		mini *= factor
 		tray_height *= factor
 		tray_gap *= factor
+		label_gap *= factor
+		label_height *= factor
 		total_height = h
 
 	var ox := (w - board_w) * 0.5
@@ -320,6 +332,7 @@ func _calc_layout() -> void:
 	board_origin = Vector2(ox, oy)
 	board_rect = Rect2(ox, oy, board_w, board_h)
 	tray_rect = Rect2(ox, oy + board_h + tray_gap, board_w, tray_height)
+	element_label_rect = Rect2(ox, tray_rect.end.y + label_gap, board_w, label_height)
 
 
 func _cell_pos(r: int, c: int) -> Vector2:
@@ -329,6 +342,28 @@ func _cell_pos(r: int, c: int) -> Vector2:
 
 func _cell_center(r: int, c: int) -> Vector2:
 	return _cell_pos(r, c) + Vector2(cell_size, cell_size) * 0.5
+
+
+func picked_element() -> String:
+	if game == null:
+		return ""
+	var index := -1
+	if not drag.is_empty():
+		index = int(drag["index"])
+	elif selected >= 0:
+		index = selected
+	if index < 0 or index >= game.pieces.size():
+		return ""
+	if bool(game.pieces[index]["used"]):
+		return ""
+	return str(game.pieces[index]["element"])
+
+
+func picked_element_name() -> String:
+	var element := picked_element()
+	if element == "":
+		return ""
+	return str(Progression.ID_TO_NAME.get(element, element))
 
 
 func _piece_rect(index: int) -> Rect2:
@@ -365,6 +400,7 @@ func _draw() -> void:
 	_draw_temperature_overlay()
 	_draw_snow()
 	_draw_tray()
+	_draw_element_label()
 	_draw_ghost()
 	_draw_dragged_piece()
 	_draw_particles()
@@ -1081,6 +1117,60 @@ func _draw_tray() -> void:
 		else:
 			rect.position.y += sin(draw_time * 2.2 + i * 1.25) * mini * 0.03
 		_draw_piece(piece, rect.position, mini)
+
+
+func _draw_element_label() -> void:
+	if picked_label_alpha <= 0.001 or picked_label_element == "":
+		return
+	var font := ThemeDB.fallback_font
+	if font == null:
+		return
+	var element_name := str(Progression.ID_TO_NAME.get(picked_label_element, picked_label_element))
+	if element_name == "":
+		return
+	var text := element_name.to_upper()
+	var palette: Dictionary = PALETTE.get(picked_label_element, {})
+	var base: Color = palette.get("base", Color(0.75, 0.82, 0.95))
+	var light: Color = palette.get("light", base.lightened(0.35))
+	var alpha: float = clampf(picked_label_alpha, 0.0, 1.0)
+	var appear: float = 1.0 - pow(1.0 - alpha, 3.0)
+	var font_size: int = int(roundf(clampf(element_label_rect.size.y * 0.58, 15.0, 26.0)))
+	var text_size: Vector2 = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
+	var dot_d: float = roundf(maxf(element_label_rect.size.y * 0.34, 8.0))
+	var gap: float = font_size * 0.48
+	var pad_x: float = font_size * 0.80
+	var content_w: float = dot_d + gap + text_size.x
+	var pill_h: float = minf(element_label_rect.size.y * 0.92, font_size * 1.62)
+	var pill_w: float = minf(element_label_rect.size.x - cell_gap * 4.0, content_w + pad_x * 2.0)
+	var center := Vector2(
+		element_label_rect.position.x + element_label_rect.size.x * 0.5,
+		element_label_rect.position.y + element_label_rect.size.y * 0.5
+			+ (1.0 - appear) * element_label_rect.size.y * 0.35
+	)
+	var pill := Rect2(center.x - pill_w * 0.5, center.y - pill_h * 0.5, pill_w, pill_h)
+
+	var bg: Color = Color(1, 1, 1, 0.86) if ThemeKit.is_light() else Color(0.035, 0.065, 0.14, 0.72)
+	bg.a *= alpha * 0.94
+	var border_base: Color = base.darkened(0.30) if ThemeKit.is_light() else base
+	var border := Color(border_base.r, border_base.g, border_base.b, 0.62 * alpha)
+	_round_rect(pill.grow(font_size * 0.18), pill_h * 0.5 + font_size * 0.18,
+		Color(base.r, base.g, base.b, 0.13 * alpha))
+	_round_rect(pill, pill_h * 0.5, bg, border, 2)
+
+	var content_x: float = pill.position.x + (pill_w - content_w) * 0.5
+	var dot_center := Vector2(content_x + dot_d * 0.5, center.y)
+	draw_circle(dot_center, dot_d * 0.5, Color(base.r, base.g, base.b, 0.96 * alpha))
+	draw_arc(dot_center, dot_d * 0.5, 0.0, TAU, 20,
+		Color(light.r, light.g, light.b, 0.90 * alpha), maxf(1.4, dot_d * 0.12), true)
+
+	var text_color: Color = base.darkened(0.45) if ThemeKit.is_light() else light.lightened(0.28)
+	text_color.a = alpha
+	var text_x: float = content_x + dot_d + gap
+	var baseline: float = center.y + (font.get_ascent(font_size) - font.get_descent(font_size)) * 0.5
+	draw_string(font, Vector2(text_x, baseline + maxf(1.5, font_size * 0.08)), text,
+		HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(0.0, 0.0, 0.0, 0.38 * alpha))
+	draw_string(font, Vector2(text_x, baseline), text,
+		HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, text_color)
 
 
 func _draw_piece(piece: Dictionary, origin: Vector2, unit: float) -> void:
@@ -2126,4 +2216,12 @@ func _process(delta: float) -> void:
 	shake = maxf(0.0, shake - delta * (18.0 + shake * 9.0))
 	flash = maxf(0.0, flash - delta * 2.6)
 	awaken_t += delta
+	var held_element := picked_element()
+	if held_element != "":
+		picked_label_element = held_element
+		picked_label_alpha = minf(1.0, picked_label_alpha + delta * 9.0)
+	else:
+		picked_label_alpha = maxf(0.0, picked_label_alpha - delta * 7.0)
+		if picked_label_alpha <= 0.0:
+			picked_label_element = ""
 	queue_redraw()

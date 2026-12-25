@@ -56,7 +56,7 @@ Windows-сборка не требует установки: запустить 
    полностью, затем откройте его через файловый менеджер.
 
 SHA-256 последней Android-сборки:
-`5052F74126CBB60816B569A55B9E5FE1A4C22FA9AF569525AF6971F5ED5C6333`
+`86EDEAF0C5A7253141FD8A1CB3AB466D69253C4D6B52B72E5826CA0CF8D8E452`
 
 ---
 
@@ -418,6 +418,8 @@ C:\Program Files (x86)\Steam\steamapps\common\Godot Engine\godot.windows.opt.too
 
 - Полный игровой цикл: меню → игра → пауза → game over → рестарт.
 - Drag & drop и tap-to-place, ghost-предпросмотр, подсветка невалидной позиции.
+- Подсказка под лотком: при выборе или перетаскивании блока под лотком
+  появляется именная плашка стихии (например, «КАМЕНЬ» или «ВОДА») в её цвете.
 - Настоящая falling-sand симуляция: N×N частиц (до 120×120 в высоком качестве,
   до 100×100 в лёгком режиме), гравитация,
   растекание, вязкость, химические реакции, пар и обсидиан.
@@ -548,6 +550,7 @@ docs/
   screenshot_level_complete.png уровень пройден
   screenshot_forecast.png    прогноз следующего события
   screenshot_light.png       светлая тема
+  screenshot_pick.png        плашка с названием стихии под лотком
   screenshot_tutorial.png    экран обучения
   screenshot_style_gloss.png стиль «Глянец»
   screenshot_style_neon.png  стиль «Неон»
@@ -720,7 +723,8 @@ build/windows/             готовая Windows-сборка
 (водоросли, губка, уголь, пепел, снег, кристалл, споры, цветок), размеры поля
 6×6/8×8/10×10 с масштабированием песочницы, квантование новых элементов,
 интеграцию пробуждения и короткую случайную партию с инвариантами поля.
-`InputTest` — выбор фигуры, tap-to-place и drag-to-place через `BoardView`.
+`InputTest` — выбор фигуры, tap-to-place и drag-to-place через `BoardView`,
+появление названия стихии под лотком при выборе и перетаскивании блока.
 `CampaignTest` — старт уровня, крупная карточка правил и её закрытие нажатием,
 удлинённые цели (6+ линий и 8+ пробуждений), лимит ходов, завершение по цели,
 разблокировку следующего уровня, отключение случайных событий на авторских
@@ -747,6 +751,7 @@ ElementBlast.exe -- --screen=complete --delay=1.4 --shot=C:/tmp/complete.png
 
 # Конкретный уровень кампании (1–16), карточка правил или сразу геймплей
 ElementBlast.exe -- --screen=start --level=6 --delay=1.5 --shot=C:/tmp/level6.png
+ElementBlast.exe -- --screen=pick --delay=1.2 --shot=C:/tmp/pick.png
 ElementBlast.exe -- --screen=start --level=6 --skip-briefing --delay=2.2 --shot=C:/tmp/level6_hud.png
 ElementBlast.exe -- --screen=campaign --unlock-all --delay=1.3 --shot=C:/tmp/campaign_all.png
 ElementBlast.exe -- --screen=records --seed-records --delay=1.4 --shot=C:/tmp/records.png

@@ -2761,6 +2761,12 @@ func _handle_cli() -> void:
 		if skip_briefing and briefing_open:
 			briefing_open = false
 			_hide_overlay(briefing_overlay)
+	elif screen == "pick":
+		start_game()
+		await get_tree().create_timer(0.25).timeout
+		var pick_rect := board_view._piece_rect(0)
+		board_view._press(pick_rect.get_center())
+		board_view._release(pick_rect.get_center())
 	elif screen == "boom":
 		start_game()
 		await get_tree().create_timer(0.25).timeout

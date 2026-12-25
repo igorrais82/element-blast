@@ -27,6 +27,16 @@ func _ready() -> void:
 	view._press(first_rect.get_center())
 	view._release(first_rect.get_center())
 	_check(view.selected == 0, "tap on a tray piece selects it")
+	var picked_element := view.picked_element()
+	_check(picked_element == str(game.pieces[0]["element"]),
+		"picked piece exposes its element (got %s)" % picked_element)
+	_check(view.picked_element_name() == str(Progression.ID_TO_NAME.get(picked_element, "")),
+		"picked block shows its element name (got %s)" % view.picked_element_name())
+	_check(view.element_label_rect.position.y >= view.tray_rect.end.y - 0.1,
+		"element name label is placed below the tray")
+	_check(view.element_label_rect.size.y > 10.0, "element name label has reserved height")
+	await get_tree().process_frame
+	_check(view.picked_label_alpha > 0.05, "element name label appears when the block is picked")
 
 	var before_count := _count_cells(game)
 	var shape0: Dictionary = game.pieces[0]["shape"]
@@ -34,6 +44,7 @@ func _ready() -> void:
 	view._press(view._cell_center(4, 4))
 	await get_tree().process_frame
 	_check(bool(game.pieces[0]["used"]), "tap placement consumes the piece")
+	_check(view.picked_element() == "", "placed block hides the element name label")
 	var after_count := _count_cells(game)
 	_check(after_count == before_count + expected0,
 		"tap placement adds %d cells (got %d)" % [expected0, after_count - before_count])
@@ -46,6 +57,8 @@ func _ready() -> void:
 		var second_rect := view._piece_rect(second_index)
 		view._press(second_rect.get_center())
 		_check(not view.drag.is_empty(), "press starts a drag")
+		_check(view.picked_element() == str(game.pieces[second_index]["element"]),
+			"dragged block shows its element name")
 		var grab: Vector2i = view.drag["grab"]
 		var shape1: Dictionary = game.pieces[second_index]["shape"]
 		var spot := _find_anchor(game, shape1, grab)
