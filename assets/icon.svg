@@ -26,6 +26,21 @@
       <stop offset="0.45" stop-color="#f05a18"/>
       <stop offset="1" stop-color="#8f1b09"/>
     </linearGradient>
+    <linearGradient id="gLavaFlow" gradientUnits="userSpaceOnUse" x1="84" y1="84" x2="248" y2="248">
+      <stop offset="0" stop-color="#ffb347"/>
+      <stop offset="0.45" stop-color="#f05a18"/>
+      <stop offset="1" stop-color="#8f1b09"/>
+    </linearGradient>
+    <linearGradient id="gLavaHot" gradientUnits="userSpaceOnUse" x1="0" y1="226" x2="0" y2="296">
+      <stop offset="0" stop-color="#ffb347" stop-opacity="0"/>
+      <stop offset="0.55" stop-color="#ffb347" stop-opacity="0.36"/>
+      <stop offset="1" stop-color="#ff8a24" stop-opacity="0.66"/>
+    </linearGradient>
+    <linearGradient id="gMelt" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff1a0"/>
+      <stop offset="0.5" stop-color="#ffb23c"/>
+      <stop offset="1" stop-color="#ff6a1a" stop-opacity="0.15"/>
+    </linearGradient>
     <linearGradient id="gFireCore" x1="0" y1="0" x2="0.4" y2="1">
       <stop offset="0" stop-color="#fff7c2"/>
       <stop offset="0.48" stop-color="#ffd24a"/>
@@ -35,6 +50,16 @@
       <stop offset="0" stop-color="#a8f1ff"/>
       <stop offset="0.5" stop-color="#2f9bf0"/>
       <stop offset="1" stop-color="#12358f"/>
+    </linearGradient>
+    <linearGradient id="gWaterFlow" gradientUnits="userSpaceOnUse" x1="264" y1="84" x2="428" y2="248">
+      <stop offset="0" stop-color="#a8f1ff"/>
+      <stop offset="0.5" stop-color="#2f9bf0"/>
+      <stop offset="1" stop-color="#12358f"/>
+    </linearGradient>
+    <linearGradient id="gWaterGlow" gradientUnits="userSpaceOnUse" x1="0" y1="226" x2="0" y2="296">
+      <stop offset="0" stop-color="#6fd4ff" stop-opacity="0"/>
+      <stop offset="0.55" stop-color="#6fd4ff" stop-opacity="0.36"/>
+      <stop offset="1" stop-color="#b8f5ff" stop-opacity="0.58"/>
     </linearGradient>
     <linearGradient id="gPlant" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#d2ff9a"/>
@@ -51,9 +76,20 @@
       <stop offset="1" stop-color="#2874cc"/>
     </linearGradient>
     <linearGradient id="gShard" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#b8f5ff"/>
-      <stop offset="0.45" stop-color="#4db8ff"/>
+      <stop offset="0" stop-color="#c8f8ff"/>
+      <stop offset="0.45" stop-color="#5cc4ff"/>
       <stop offset="1" stop-color="#1846b8"/>
+    </linearGradient>
+    <linearGradient id="gShardDark" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6fd4ff"/>
+      <stop offset="1" stop-color="#143a9e"/>
+    </linearGradient>
+    <linearGradient id="gObsidian" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#241636"/>
+      <stop offset="0.42" stop-color="#5a4a92"/>
+      <stop offset="0.58" stop-color="#a38be0"/>
+      <stop offset="0.8" stop-color="#3b2b66"/>
+      <stop offset="1" stop-color="#1a112c"/>
     </linearGradient>
     <clipPath id="clipFire"><rect width="164" height="164" rx="38"/></clipPath>
     <clipPath id="clipWater"><rect width="164" height="164" rx="38"/></clipPath>
@@ -68,7 +104,6 @@
   <circle cx="66" cy="442" r="210" fill="url(#glowPlant)"/>
   <circle cx="454" cy="428" r="215" fill="url(#glowIce)"/>
 
-  <!-- atmospheric rings and diagonal light beams -->
   <g fill="none" stroke="#ffffff" stroke-opacity="0.05">
     <circle cx="256" cy="256" r="242" stroke-width="2"/>
     <circle cx="256" cy="256" r="218" stroke-width="1.5" stroke-dasharray="3 9"/>
@@ -78,7 +113,6 @@
     <path d="M512 0L512 150L290 512L210 512Z"/>
   </g>
 
-  <!-- faint board grid -->
   <g stroke="#ffffff" stroke-opacity="0.042" stroke-width="1.5">
     <path d="M48 16V496M96 16V496M144 16V496M192 16V496M240 16V496M288 16V496M336 16V496M384 16V496M432 16V496M480 16V496"/>
     <path d="M16 48H496M16 96H496M16 144H496M16 192H496M16 240H496M16 288H496M16 336H496M16 384H496M16 432H496M16 480H496"/>
@@ -86,7 +120,6 @@
   <rect x="10" y="10" width="492" height="492" rx="96" fill="none"
         stroke="#ffffff" stroke-opacity="0.08" stroke-width="2"/>
 
-  <!-- ambient sparkles and dust -->
   <g fill="#ffe9a8">
     <path d="M48 126l3.4 10 10 3.4-10 3.4-3.4 10-3.4-10-10-3.4 10-3.4z"/>
     <path d="M462 296l2.8 8 8 2.8-8 2.8-2.8 8-2.8-8-8-2.8 8-2.8z" opacity="0.8"/>
@@ -101,22 +134,254 @@
     <circle cx="446" cy="480" r="2.4" fill="#8ce8ff" opacity="0.55"/>
   </g>
 
-  <!-- ============ top-left: LAVA / FIRE (no plants) ============ -->
+  <!-- ============================================================= -->
+  <!-- BOTTOM LAYER: PLANT (BL) and ICE (BR)                          -->
+  <!-- ============================================================= -->
+
+  <!-- ============ bottom-left: PLANT ============ -->
+  <g transform="translate(84 264)">
+    <rect x="4" y="12" width="164" height="164" rx="38" fill="#02030a" opacity="0.42"/>
+    <rect width="164" height="164" rx="38" fill="url(#gPlant)"/>
+    <g clip-path="url(#clipPlant)">
+      <circle cx="118" cy="44" r="80" fill="#f0ffc2" opacity="0.22"/>
+
+      <g fill="#145c32" opacity="0.58">
+        <path d="M20 164C22 132 30 114 42 96C40 122 44 146 52 164Z"/>
+        <path d="M140 164C138 130 128 110 114 92C118 120 118 144 114 164Z"/>
+        <path d="M74 164C74 138 68 120 58 104C64 124 64 146 64 164Z"/>
+        <path d="M94 164C94 136 100 118 110 102C104 124 104 146 104 164Z"/>
+      </g>
+
+      <path d="M82 158C82 126 80 104 86 70" fill="none" stroke="#eaffbd" stroke-width="8" stroke-linecap="round"/>
+      <path d="M84 136C76 144 66 148 56 150" fill="none" stroke="#a8ee68" stroke-width="5" stroke-linecap="round"/>
+      <path d="M98 132C108 138 116 142 126 144" fill="none" stroke="#a8ee68" stroke-width="5" stroke-linecap="round"/>
+
+      <path d="M84 118C54 118 32 100 24 64C58 64 84 84 84 118Z" fill="url(#gLeafLight)"/>
+      <path d="M84 118C60 108 44 92 34 72" fill="none" stroke="#2f8f38" stroke-width="3.2" stroke-linecap="round" opacity="0.62"/>
+      <path d="M56 102C48 96 44 88 40 80M68 110C64 102 60 96 56 90"
+            fill="none" stroke="#2f8f38" stroke-width="2.2" stroke-linecap="round" opacity="0.45"/>
+      <path d="M40 78C54 80 68 92 78 108" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" opacity="0.38"/>
+
+      <path d="M86 96C116 96 142 76 150 40C114 40 88 60 86 96Z" fill="#d9ffab"/>
+      <path d="M86 96C108 84 126 70 142 50" fill="none" stroke="#2f8f38" stroke-width="3.2" stroke-linecap="round" opacity="0.62"/>
+      <path d="M112 82C120 76 126 70 132 62M100 88C108 84 114 78 118 72"
+            fill="none" stroke="#2f8f38" stroke-width="2.2" stroke-linecap="round" opacity="0.45"/>
+      <path d="M94 88C112 78 128 64 140 48" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" opacity="0.38"/>
+
+      <path d="M84 80C64 74 50 60 48 42C66 44 82 58 84 80Z" fill="#9be85c"/>
+      <path d="M84 80C68 68 58 56 54 48" fill="none" stroke="#2f8f38" stroke-width="2.4" stroke-linecap="round" opacity="0.5"/>
+
+      <path d="M82 132C102 128 118 114 124 94C102 96 86 108 82 132Z" fill="#8be05a"/>
+      <path d="M88 124C102 114 112 104 118 98" fill="none" stroke="#2f8f38" stroke-width="2.4" stroke-linecap="round" opacity="0.5"/>
+
+      <path d="M26 164C28 150 34 140 42 132M138 164C136 148 130 138 122 130"
+            fill="none" stroke="#c6ff8e" stroke-width="4" stroke-linecap="round" opacity="0.7"/>
+      <path d="M54 164C58 152 64 146 72 142M112 164C108 152 102 146 94 142"
+            fill="none" stroke="#d9ffab" stroke-width="3" stroke-linecap="round" opacity="0.55"/>
+
+      <g transform="translate(128 118)">
+        <circle cx="0" cy="-8" r="5.5" fill="#fffbe0"/>
+        <circle cx="8" cy="-2" r="5.5" fill="#fffbe0"/>
+        <circle cx="5" cy="7" r="5.5" fill="#fffbe0"/>
+        <circle cx="-5" cy="7" r="5.5" fill="#fffbe0"/>
+        <circle cx="-8" cy="-2" r="5.5" fill="#fffbe0"/>
+        <circle cx="0" cy="0" r="4.5" fill="#ffd166"/>
+      </g>
+      <g transform="translate(44 128)">
+        <circle cx="0" cy="-5" r="4" fill="#fffbe0"/>
+        <circle cx="5" cy="1" r="4" fill="#fffbe0"/>
+        <circle cx="-4" cy="4" r="4" fill="#fffbe0"/>
+        <circle cx="0" cy="0" r="3" fill="#ffd166"/>
+      </g>
+      <g fill="#fff7c8">
+        <circle cx="68" cy="48" r="2.2" opacity="0.85"/>
+        <circle cx="106" cy="58" r="1.8" opacity="0.75"/>
+        <circle cx="118" cy="144" r="2" opacity="0.7"/>
+        <circle cx="36" cy="112" r="1.8" opacity="0.65"/>
+      </g>
+
+      <path d="M4 34Q4 4 34 4H112Q80 22 56 30Q28 38 4 58Z" fill="#ffffff" opacity="0.18"/>
+      <path d="M0 138Q0 164 38 164H126Q150 164 160 140Q140 156 112 154H40Q18 154 0 138Z"
+            fill="#0c4020" opacity="0.26"/>
+    </g>
+    <rect x="3" y="3" width="158" height="158" rx="35" fill="none"
+          stroke="#ffffff" stroke-opacity="0.42" stroke-width="2.5"/>
+    <rect x="8" y="8" width="148" height="148" rx="30" fill="none"
+          stroke="#176c38" stroke-opacity="0.22" stroke-width="1.5"/>
+  </g>
+
+  <!-- ============ plant: trailing vines attached to the block bottom ============ -->
+  <g>
+    <ellipse cx="168" cy="456" rx="68" ry="42" fill="#4fbf4a" opacity="0.14"/>
+
+    <!-- vine A: curls left -->
+    <path d="M128 422C124 438 134 448 126 462C120 474 106 474 102 462C99 452 108 446 114 452"
+          fill="none" stroke="#2f8f38" stroke-width="6" stroke-linecap="round"/>
+    <path d="M128 422C124 438 134 448 126 462C120 474 106 474 102 462"
+          fill="none" stroke="#a8ee68" stroke-width="2.2" stroke-linecap="round" opacity="0.72"/>
+    <path d="M129 436C142 430 150 442 144 451C135 449 129 443 129 436Z" fill="#8fe86a"/>
+    <path d="M122 462C106 464 98 454 102 443C115 447 124 454 122 462Z" fill="#c9ff8a"/>
+    <path d="M120 458C114 455 108 450 105 446" fill="none" stroke="#2f8f38" stroke-width="1.8" stroke-linecap="round" opacity="0.55"/>
+
+    <!-- vine B: longest, curls at the tip -->
+    <path d="M158 422C154 440 166 452 158 468C150 482 162 498 175 493C184 488 181 477 172 477"
+          fill="none" stroke="#3d9c35" stroke-width="6" stroke-linecap="round"/>
+    <path d="M158 422C154 440 166 452 158 468C150 482 162 498 175 493"
+          fill="none" stroke="#c9ff8a" stroke-width="2.2" stroke-linecap="round" opacity="0.7"/>
+    <path d="M160 440C174 438 181 448 175 458C165 455 160 448 160 440Z" fill="#a8ee68"/>
+    <path d="M156 468C140 468 133 458 138 447C150 452 158 458 156 468Z" fill="#76dc58"/>
+    <path d="M167 488C180 486 188 476 184 466C174 470 167 478 167 488Z" fill="#c9ff8a"/>
+
+    <!-- vine C: curls right -->
+    <path d="M190 422C196 436 184 446 190 458C196 470 212 470 215 459C217 450 209 445 203 451"
+          fill="none" stroke="#2f8f38" stroke-width="6" stroke-linecap="round"/>
+    <path d="M190 422C196 436 184 446 190 458C196 470 212 470 215 459"
+          fill="none" stroke="#a8ee68" stroke-width="2.2" stroke-linecap="round" opacity="0.72"/>
+    <path d="M190 438C175 433 168 443 175 453C184 451 190 444 190 438Z" fill="#c9ff8a"/>
+    <path d="M204 464C220 465 227 455 223 444C210 448 202 454 204 464Z" fill="#8fe86a"/>
+
+    <!-- vine D: short offshoot with a bud -->
+    <path d="M222 422C222 434 232 438 234 446C236 455 227 459 223 452"
+          fill="none" stroke="#3d9c35" stroke-width="5" stroke-linecap="round"/>
+    <path d="M228 434C238 430 245 438 241 447C234 445 228 440 228 434Z" fill="#a8ee68"/>
+    <circle cx="225" cy="457" r="3.2" fill="#fffbe0" opacity="0.9"/>
+
+    <!-- curly tendrils -->
+    <g fill="none" stroke="#8fe86a" stroke-width="2.4" stroke-linecap="round" opacity="0.85">
+      <path d="M138 448C147 452 150 462 144 467C138 471 132 465 137 460"/>
+      <path d="M178 458C187 460 191 468 186 474C181 478 175 472 180 468"/>
+      <path d="M122 444C110 442 104 448 106 455C108 460 115 458 113 452"/>
+    </g>
+
+    <!-- dewdrops -->
+    <g fill="#ffffff" opacity="0.72">
+      <circle cx="146" cy="455" r="2"/>
+      <circle cx="170" cy="474" r="2.2"/>
+      <circle cx="206" cy="441" r="1.8"/>
+      <circle cx="116" cy="477" r="1.6"/>
+      <circle cx="232" cy="455" r="1.5"/>
+    </g>
+  </g>
+
+  <!-- ============ BR: attached ice shards of different sizes ============ -->
+  <ellipse cx="348" cy="460" rx="62" ry="18" fill="#4db8ff" opacity="0.16"/>
+  <g>
+    <!-- back layer: cool dark shards, bases tucked under the tile -->
+    <path d="M298 418L304 452L310 424Z" fill="url(#gShardDark)"/>
+    <path d="M372 422L380 470L390 420Z" fill="url(#gShardDark)"/>
+    <path d="M326 418L336 462L346 420Z" fill="url(#gShardDark)" opacity="0.85"/>
+    <path d="M350 420L358 450L366 420Z" fill="url(#gShardDark)" opacity="0.8"/>
+    <!-- front layer: varied big and small crystals, attached at the tile base -->
+    <path d="M306 420L315 482L325 424Z" fill="url(#gShard)"/>
+    <path d="M328 418L338 462L350 490L358 458L370 418Z" fill="url(#gShard)"/>
+    <path d="M362 420L370 472L380 421Z" fill="url(#gShard)"/>
+    <path d="M384 420L389 452L394 421Z" fill="url(#gShard)"/>
+    <path d="M288 424L293 444L298 424Z" fill="#8ce8ff" opacity="0.75"/>
+    <path d="M398 426L403 446L408 426Z" fill="#a8f1ff" opacity="0.75"/>
+    <!-- crisp facet highlights -->
+    <path d="M315 430L315 482M338 428L350 490L358 458M370 428L370 472M389 428L389 452"
+          fill="none" stroke="#e8fdff" stroke-width="2.4" stroke-linecap="round" opacity="0.72"/>
+    <path d="M344 428L350 490M333 440L346 462" fill="none" stroke="#2563d8" stroke-width="2" stroke-linecap="round" opacity="0.45"/>
+    <g fill="#ffffff">
+      <path d="M320 430l1.4 4 4 1.4-4 1.4-1.4 4-1.4-4-4-1.4 4-1.4z" opacity="0.65"/>
+      <circle cx="376" cy="443" r="1.7" opacity="0.65"/>
+      <circle cx="290" cy="450" r="1.5" opacity="0.6"/>
+      <circle cx="404" cy="450" r="1.4" opacity="0.55"/>
+    </g>
+  </g>
+
+  <!-- ============ bottom-right: ICE ============ -->
+  <g transform="translate(264 264)">
+    <rect x="4" y="12" width="164" height="164" rx="38" fill="#02030a" opacity="0.42"/>
+    <rect width="164" height="164" rx="38" fill="url(#gIce)"/>
+    <g clip-path="url(#clipIce)">
+      <circle cx="86" cy="82" r="78" fill="#ffffff" opacity="0.2"/>
+
+      <path d="M82 16L122 58L82 104L42 58Z" fill="#ffffff" opacity="0.34"/>
+      <path d="M82 104L152 78L138 138L82 170Z" fill="#ffffff" opacity="0.16"/>
+      <path d="M82 104L12 78L26 138L82 170Z" fill="#0b3c90" opacity="0.18"/>
+      <path d="M-8 28L42 58L82 16L82 -8L-8 -8Z" fill="#ffffff" opacity="0.10"/>
+      <path d="M172 28L122 58L82 16L82 -8L172 -8Z" fill="#0b3c90" opacity="0.12"/>
+      <path d="M82 104L122 58L172 82L138 138Z" fill="#bfefff" opacity="0.16"/>
+      <path d="M82 104L42 58L-8 82L26 138Z" fill="#ffffff" opacity="0.12"/>
+
+      <g fill="none" stroke="#f8feff" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M82 24V140" stroke-width="8"/>
+        <path d="M32 53L132 111" stroke-width="8"/>
+        <path d="M132 53L32 111" stroke-width="8"/>
+        <path d="M82 42L62 30M82 42L102 30M82 122L62 134M82 122L102 134" stroke-width="5.5"/>
+        <path d="M51 64L36 66M51 64L46 49M113 100L128 98M113 100L118 115" stroke-width="5.5"/>
+        <path d="M113 64L128 66M113 64L118 49M51 100L36 98M51 100L46 115" stroke-width="5.5"/>
+        <path d="M64 33L55 36M64 33L66 24M100 33L109 36M100 33L98 24" stroke-width="3.2" opacity="0.85"/>
+        <path d="M64 131L55 128M64 131L66 140M100 131L109 128M100 131L98 140" stroke-width="3.2" opacity="0.85"/>
+        <path d="M44 49L45 40M44 49L35 52M120 115L119 124M120 115L129 112" stroke-width="3.2" opacity="0.85"/>
+        <path d="M120 49L119 40M120 49L129 52M44 115L45 124M44 115L35 112" stroke-width="3.2" opacity="0.85"/>
+        <path d="M82 62L102 82L82 102L62 82Z" stroke-width="4" opacity="0.9"/>
+      </g>
+      <circle cx="82" cy="82" r="12" fill="#ffffff"/>
+      <circle cx="82" cy="82" r="22" fill="none" stroke="#ffffff" stroke-opacity="0.4" stroke-width="2.5"/>
+
+      <g fill="#ffffff">
+        <path d="M38 28l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" opacity="0.8"/>
+        <path d="M128 32l1.8 5 5 1.8-5 1.8-1.8 5-1.8-5-5-1.8 5-1.8z" opacity="0.75"/>
+        <path d="M132 124l1.8 5 5 1.8-5 1.8-1.8 5-1.8-5-5-1.8 5-1.8z" opacity="0.7"/>
+        <path d="M32 122l1.6 4.5 4.5 1.6-4.5 1.6-1.6 4.5-1.6-4.5-4.5-1.6 4.5-1.6z" opacity="0.65"/>
+        <circle cx="54" cy="26" r="1.6" opacity="0.7"/>
+        <circle cx="118" cy="142" r="1.8" opacity="0.65"/>
+      </g>
+
+      <path d="M4 34Q4 4 34 4H112Q80 22 56 30Q28 38 4 58Z" fill="#ffffff" opacity="0.24"/>
+      <path d="M0 138Q0 164 38 164H126Q150 164 160 140Q140 156 112 154H40Q18 154 0 138Z"
+            fill="#071f5a" opacity="0.24"/>
+    </g>
+    <rect x="3" y="3" width="158" height="158" rx="35" fill="none"
+          stroke="#ffffff" stroke-opacity="0.48" stroke-width="2.5"/>
+    <rect x="8" y="8" width="148" height="148" rx="30" fill="none"
+          stroke="#1b57a8" stroke-opacity="0.18" stroke-width="1.5"/>
+  </g>
+
+  <!-- frozen fringe fusing the ice shards to the tile bottom -->
+  <path d="M302 426C314 432 326 426 336 430C346 434 356 427 366 430C376 433 386 427 396 430L398 436C386 434 378 439 368 437C356 434 348 441 336 438C324 435 314 440 304 434Z"
+        fill="#dffbff" opacity="0.74"/>
+  <path d="M304 428L307 444L312 429M334 430L338 447L344 431M366 429L369 443L373 430M390 429L392 440L395 429"
+        fill="#8ce8ff" opacity="0.65"/>
+
+  <!-- ============ plant + ice: frost creeping across the seam ============ -->
+  <g>
+    <ellipse cx="252" cy="348" rx="24" ry="78" fill="#8ce8ff" opacity="0.16"/>
+    <path d="M226 300L246 312L240 290L258 318L270 298L262 330L282 318L266 346L288 358L262 368L278 394L256 384L262 416L240 394L232 418L226 386L212 360L228 344L210 326L230 322Z"
+          fill="#c8f6ff" opacity="0.78"/>
+    <path d="M232 316L248 334L256 318M224 354L244 362L236 384M248 386L260 398M250 302L258 314"
+          fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" opacity="0.82"/>
+    <path d="M214 330C226 342 228 360 220 372C232 374 238 388 230 404C218 396 208 378 210 360C204 350 206 338 214 330Z"
+          fill="#b8f5ff" opacity="0.42"/>
+    <path d="M264 300C276 312 278 328 270 340C280 348 282 366 274 378C266 366 260 352 262 338C254 326 256 310 264 300Z"
+          fill="#eafcff" opacity="0.38"/>
+    <g fill="#ffffff" opacity="0.78">
+      <circle cx="242" cy="336" r="2"/>
+      <circle cx="252" cy="366" r="2.4"/>
+      <circle cx="240" cy="394" r="2"/>
+      <circle cx="258" cy="408" r="1.8"/>
+    </g>
+  </g>
+
+  <!-- ============================================================= -->
+  <!-- TOP LAYER: FIRE (TL) and WATER (TR)                            -->
+  <!-- ============================================================= -->
+
+  <!-- ============ top-left: LAVA / FIRE ============ -->
   <g transform="translate(84 84)">
     <rect x="4" y="12" width="164" height="164" rx="38" fill="#02030a" opacity="0.42"/>
-    <rect x="0" y="0" width="164" height="164" rx="38" fill="url(#gLava)"/>
+    <rect width="164" height="164" rx="38" fill="url(#gLava)"/>
     <g clip-path="url(#clipFire)">
-      <!-- hot inner glow -->
       <circle cx="108" cy="56" r="86" fill="#ffe36e" opacity="0.28"/>
       <circle cx="54" cy="126" r="70" fill="#ffb23c" opacity="0.22"/>
 
-      <!-- dark cooled crust plates -->
       <path d="M-8 128C22 116 38 136 56 130C76 124 78 148 104 142C130 136 148 148 172 130L172 174L-8 174Z"
             fill="#5a0f07" opacity="0.58"/>
       <path d="M-6 20C16 26 24 42 16 58C8 74 20 86 34 94L-6 94Z" fill="#7a160a" opacity="0.34"/>
       <path d="M170 92C146 96 140 112 150 126C156 136 166 138 172 138Z" fill="#7a160a" opacity="0.35"/>
 
-      <!-- large stylized flame -->
       <path d="M86 22C98 46 124 58 126 92C128 122 110 142 82 142C54 142 36 120 38 94C40 72 54 62 60 42C66 56 74 60 79 48C81 40 82 30 86 22Z"
             fill="url(#gFireCore)" opacity="0.96"/>
       <path d="M84 66C94 82 106 90 102 108C99 122 90 130 82 130C69 130 60 120 62 106C64 93 76 86 84 66Z"
@@ -126,7 +391,6 @@
       <path d="M60 56C52 68 48 78 48 88M110 68C118 80 120 90 118 98"
             fill="none" stroke="#fff1a8" stroke-width="3.5" stroke-linecap="round" opacity="0.6"/>
 
-      <!-- molten lava cracks along the crust -->
       <g fill="none" stroke-linecap="round" stroke-linejoin="round">
         <path d="M-6 140C20 130 34 148 58 138C78 130 90 150 112 142C134 134 148 144 170 136"
               stroke="#ffcb52" stroke-width="4.2" opacity="0.88"/>
@@ -136,7 +400,6 @@
               stroke="#ffe58a" stroke-width="2.5" opacity="0.7"/>
       </g>
 
-      <!-- lava bubbles -->
       <g>
         <circle cx="46" cy="146" r="10" fill="#ff8a24" stroke="#ffe27a" stroke-width="2.5" opacity="0.9"/>
         <circle cx="43" cy="143" r="3" fill="#fff3b8"/>
@@ -146,7 +409,6 @@
         <circle cx="32" cy="116" r="3.5" fill="#ffcf66" opacity="0.8"/>
       </g>
 
-      <!-- floating embers -->
       <g fill="#ffe9a8">
         <circle cx="112" cy="38" r="4" opacity="0.9"/>
         <circle cx="134" cy="62" r="2.8" opacity="0.8"/>
@@ -155,14 +417,12 @@
         <circle cx="54" cy="34" r="2" opacity="0.65"/>
         <circle cx="124" cy="76" r="1.8" opacity="0.6"/>
       </g>
-      <!-- ember sparks -->
       <g stroke="#ffe58a" stroke-width="2" stroke-linecap="round" opacity="0.7">
         <path d="M118 22V30M114 26H122"/>
         <path d="M34 46V52M31 49H37"/>
         <path d="M142 142V148M139 145H145"/>
       </g>
 
-      <!-- glass reflection and inner shading -->
       <path d="M4 34Q4 4 34 4H112Q80 22 56 30Q28 38 4 58Z" fill="#ffffff" opacity="0.2"/>
       <path d="M0 138Q0 164 38 164H126Q150 164 160 140Q140 156 112 154H40Q18 154 0 138Z"
             fill="#3d0702" opacity="0.28"/>
@@ -178,14 +438,12 @@
     <rect x="4" y="12" width="164" height="164" rx="38" fill="#02030a" opacity="0.42"/>
     <rect width="164" height="164" rx="38" fill="url(#gWater)"/>
     <g clip-path="url(#clipWater)">
-      <!-- deep water shading and light rays -->
       <circle cx="120" cy="132" r="82" fill="#081f6e" opacity="0.42"/>
       <g fill="#ffffff" opacity="0.08">
         <path d="M34 0L62 0L102 164L62 164Z"/>
         <path d="M84 0L102 0L142 164L118 164Z"/>
       </g>
 
-      <!-- layered waves -->
       <path d="M-16 46C16 24 42 62 76 44C108 26 138 62 182 38" fill="none"
             stroke="#dffaff" stroke-width="6" stroke-linecap="round" opacity="0.42"/>
       <path d="M-16 66C18 44 44 84 78 64C112 44 140 80 182 58" fill="none"
@@ -197,17 +455,14 @@
       <path d="M-12 146C24 128 56 156 94 140C126 126 150 148 180 134" fill="none"
             stroke="#d6f8ff" stroke-width="5" stroke-linecap="round" opacity="0.34"/>
 
-      <!-- curling crest -->
       <path d="M104 96C116 74 144 70 154 90C162 108 146 122 132 114C122 108 122 96 134 92"
             fill="none" stroke="#eafcff" stroke-width="7" stroke-linecap="round" opacity="0.62"/>
 
-      <!-- droplets above the surface -->
       <g fill="#eafcff">
         <path d="M42 28C38 36 30 42 30 50A12 12 0 0 0 54 50C54 42 46 36 42 28Z" opacity="0.48"/>
         <path d="M62 46C60 50 56 53 56 57A6 6 0 0 0 68 57C68 53 64 50 62 46Z" opacity="0.42"/>
       </g>
 
-      <!-- bubbles and foam -->
       <g fill="none" stroke="#f2fdff">
         <circle cx="38" cy="82" r="8" stroke-width="2.5" opacity="0.75"/>
         <circle cx="118" cy="128" r="10" stroke-width="2.5" opacity="0.6"/>
@@ -231,7 +486,6 @@
         <circle cx="154" cy="106" r="2"/>
       </g>
 
-      <!-- glass reflection and inner shading -->
       <path d="M4 34Q4 4 34 4H112Q80 22 56 30Q28 38 4 58Z" fill="#ffffff" opacity="0.22"/>
       <path d="M0 138Q0 164 38 164H126Q150 164 160 140Q140 156 112 154H40Q18 154 0 138Z"
             fill="#061a54" opacity="0.28"/>
@@ -242,173 +496,136 @@
           stroke="#0b2e80" stroke-opacity="0.18" stroke-width="1.5"/>
   </g>
 
-  <!-- ============ bottom-left: PLANT ============ -->
-  <g transform="translate(84 264)">
-    <rect x="4" y="12" width="164" height="164" rx="38" fill="#02030a" opacity="0.42"/>
-    <rect width="164" height="164" rx="38" fill="url(#gPlant)"/>
-    <g clip-path="url(#clipPlant)">
-      <!-- warm sun glow -->
-      <circle cx="118" cy="44" r="80" fill="#f0ffc2" opacity="0.22"/>
-
-      <!-- background grass silhouette -->
-      <g fill="#145c32" opacity="0.58">
-        <path d="M20 164C22 132 30 114 42 96C40 122 44 146 52 164Z"/>
-        <path d="M140 164C138 130 128 110 114 92C118 120 118 144 114 164Z"/>
-        <path d="M74 164C74 138 68 120 58 104C64 124 64 146 64 164Z"/>
-        <path d="M94 164C94 136 100 118 110 102C104 124 104 146 104 164Z"/>
-      </g>
-
-      <!-- main stem and vine -->
-      <path d="M82 158C82 126 80 104 86 70" fill="none" stroke="#eaffbd" stroke-width="8" stroke-linecap="round"/>
-      <path d="M84 136C76 144 66 148 56 150" fill="none" stroke="#a8ee68" stroke-width="5" stroke-linecap="round"/>
-      <path d="M98 132C108 138 116 142 126 144" fill="none" stroke="#a8ee68" stroke-width="5" stroke-linecap="round"/>
-
-      <!-- large leaves with veins and highlights -->
-      <path d="M84 118C54 118 32 100 24 64C58 64 84 84 84 118Z" fill="url(#gLeafLight)"/>
-      <path d="M84 118C60 108 44 92 34 72" fill="none" stroke="#2f8f38" stroke-width="3.2" stroke-linecap="round" opacity="0.62"/>
-      <path d="M56 102C48 96 44 88 40 80M68 110C64 102 60 96 56 90"
-            fill="none" stroke="#2f8f38" stroke-width="2.2" stroke-linecap="round" opacity="0.45"/>
-      <path d="M40 78C54 80 68 92 78 108" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" opacity="0.38"/>
-
-      <path d="M86 96C116 96 142 76 150 40C114 40 88 60 86 96Z" fill="#d9ffab"/>
-      <path d="M86 96C108 84 126 70 142 50" fill="none" stroke="#2f8f38" stroke-width="3.2" stroke-linecap="round" opacity="0.62"/>
-      <path d="M112 82C120 76 126 70 132 62M100 88C108 84 114 78 118 72"
-            fill="none" stroke="#2f8f38" stroke-width="2.2" stroke-linecap="round" opacity="0.45"/>
-      <path d="M94 88C112 78 128 64 140 48" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" opacity="0.38"/>
-
-      <path d="M84 80C64 74 50 60 48 42C66 44 82 58 84 80Z" fill="#9be85c"/>
-      <path d="M84 80C68 68 58 56 54 48" fill="none" stroke="#2f8f38" stroke-width="2.4" stroke-linecap="round" opacity="0.5"/>
-
-      <path d="M82 132C102 128 118 114 124 94C102 96 86 108 82 132Z" fill="#8be05a"/>
-      <path d="M88 124C102 114 112 104 118 98" fill="none" stroke="#2f8f38" stroke-width="2.4" stroke-linecap="round" opacity="0.5"/>
-
-      <!-- foreground grass tips -->
-      <path d="M26 164C28 150 34 140 42 132M138 164C136 148 130 138 122 130"
-            fill="none" stroke="#c6ff8e" stroke-width="4" stroke-linecap="round" opacity="0.7"/>
-      <path d="M54 164C58 152 64 146 72 142M112 164C108 152 102 146 94 142"
-            fill="none" stroke="#d9ffab" stroke-width="3" stroke-linecap="round" opacity="0.55"/>
-
-      <!-- flowers -->
-      <g transform="translate(128 118)">
-        <circle cx="0" cy="-8" r="5.5" fill="#fffbe0"/>
-        <circle cx="8" cy="-2" r="5.5" fill="#fffbe0"/>
-        <circle cx="5" cy="7" r="5.5" fill="#fffbe0"/>
-        <circle cx="-5" cy="7" r="5.5" fill="#fffbe0"/>
-        <circle cx="-8" cy="-2" r="5.5" fill="#fffbe0"/>
-        <circle cx="0" cy="0" r="4.5" fill="#ffd166"/>
-      </g>
-      <g transform="translate(44 128)">
-        <circle cx="0" cy="-5" r="4" fill="#fffbe0"/>
-        <circle cx="5" cy="1" r="4" fill="#fffbe0"/>
-        <circle cx="-4" cy="4" r="4" fill="#fffbe0"/>
-        <circle cx="0" cy="0" r="3" fill="#ffd166"/>
-      </g>
-      <g fill="#fff7c8">
-        <circle cx="68" cy="48" r="2.2" opacity="0.85"/>
-        <circle cx="106" cy="58" r="1.8" opacity="0.75"/>
-        <circle cx="118" cy="144" r="2" opacity="0.7"/>
-        <circle cx="36" cy="112" r="1.8" opacity="0.65"/>
-      </g>
-
-      <!-- glass reflection and inner shading -->
-      <path d="M4 34Q4 4 34 4H112Q80 22 56 30Q28 38 4 58Z" fill="#ffffff" opacity="0.18"/>
-      <path d="M0 138Q0 164 38 164H126Q150 164 160 140Q140 156 112 154H40Q18 154 0 138Z"
-            fill="#0c4020" opacity="0.26"/>
-    </g>
-    <rect x="3" y="3" width="158" height="158" rx="35" fill="none"
-          stroke="#ffffff" stroke-opacity="0.42" stroke-width="2.5"/>
-    <rect x="8" y="8" width="148" height="148" rx="30" fill="none"
-          stroke="#176c38" stroke-opacity="0.22" stroke-width="1.5"/>
-  </g>
-
-  <!-- green shoots and roots below the plant tile -->
+  <!-- ============ fire + water: vertical OBSIDIAN seam ============ -->
   <g>
-    <path d="M148 426C144 442 134 452 122 460" fill="none" stroke="#8fe86a" stroke-width="7" stroke-linecap="round"/>
-    <path d="M188 426C194 442 204 450 218 456" fill="none" stroke="#8fe86a" stroke-width="7" stroke-linecap="round"/>
-    <path d="M168 426C166 442 166 456 172 468" fill="none" stroke="#5fd45a" stroke-width="5" stroke-linecap="round"/>
-    <path d="M122 460C108 456 102 444 108 434C124 438 131 448 122 460Z" fill="#8fe86a"/>
-    <path d="M218 456C230 446 232 432 222 424C210 434 208 448 218 456Z" fill="#c9ff8a"/>
-    <path d="M172 468C162 466 158 456 164 448C174 452 178 460 172 468Z" fill="#5fd45a"/>
-    <path d="M150 426C132 436 124 448 126 460" fill="none" stroke="#3d9c35" stroke-width="2" stroke-linecap="round" opacity="0.45"/>
-  </g>
-
-  <!-- ============ bottom-right: ICE ============ -->
-  <!-- ice glow and layered crystal shards below the tile -->
-  <ellipse cx="356" cy="458" rx="72" ry="20" fill="#4db8ff" opacity="0.16"/>
-  <g>
-    <path d="M288 420L304 466L318 426L334 484L350 428L366 476L382 424L398 464L414 420Z"
-          fill="url(#gShard)" opacity="0.94"/>
-    <path d="M304 466L311 438M334 484L336 438M366 476L365 438M398 464L393 436"
-          fill="none" stroke="#d8fcff" stroke-width="3" stroke-linecap="round" opacity="0.6"/>
-    <path d="M274 432L286 458L296 430Z" fill="#6fd4ff" opacity="0.72"/>
-    <path d="M418 430L430 454L436 426Z" fill="#9be8ff" opacity="0.72"/>
-    <circle cx="294" cy="480" r="2.2" fill="#c8f6ff" opacity="0.75"/>
-    <circle cx="424" cy="468" r="2" fill="#8ce8ff" opacity="0.7"/>
-  </g>
-
-  <g transform="translate(264 264)">
-    <rect x="4" y="12" width="164" height="164" rx="38" fill="#02030a" opacity="0.42"/>
-    <rect width="164" height="164" rx="38" fill="url(#gIce)"/>
-    <g clip-path="url(#clipIce)">
-      <!-- icy inner glow -->
-      <circle cx="86" cy="82" r="78" fill="#ffffff" opacity="0.2"/>
-
-      <!-- faceted crystal planes -->
-      <path d="M82 16L122 58L82 104L42 58Z" fill="#ffffff" opacity="0.34"/>
-      <path d="M82 104L152 78L138 138L82 170Z" fill="#ffffff" opacity="0.16"/>
-      <path d="M82 104L12 78L26 138L82 170Z" fill="#0b3c90" opacity="0.18"/>
-      <path d="M-8 28L42 58L82 16L82 -8L-8 -8Z" fill="#ffffff" opacity="0.10"/>
-      <path d="M172 28L122 58L82 16L82 -8L172 -8Z" fill="#0b3c90" opacity="0.12"/>
-      <path d="M82 104L122 58L172 82L138 138Z" fill="#bfefff" opacity="0.16"/>
-      <path d="M82 104L42 58L-8 82L26 138Z" fill="#ffffff" opacity="0.12"/>
-
-      <!-- large detailed snowflake -->
-      <g fill="none" stroke="#f8feff" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M82 24V140" stroke-width="8"/>
-        <path d="M32 53L132 111" stroke-width="8"/>
-        <path d="M132 53L32 111" stroke-width="8"/>
-
-        <!-- branches near tips -->
-        <path d="M82 42L62 30M82 42L102 30M82 122L62 134M82 122L102 134" stroke-width="5.5"/>
-        <path d="M51 64L36 66M51 64L46 49M113 100L128 98M113 100L118 115" stroke-width="5.5"/>
-        <path d="M113 64L128 66M113 64L118 49M51 100L36 98M51 100L46 115" stroke-width="5.5"/>
-
-        <!-- second-level branches -->
-        <path d="M64 33L55 36M64 33L66 24M100 33L109 36M100 33L98 24" stroke-width="3.2" opacity="0.85"/>
-        <path d="M64 131L55 128M64 131L66 140M100 131L109 128M100 131L98 140" stroke-width="3.2" opacity="0.85"/>
-        <path d="M44 49L45 40M44 49L35 52M120 115L119 124M120 115L129 112" stroke-width="3.2" opacity="0.85"/>
-        <path d="M120 49L119 40M120 49L129 52M44 115L45 124M44 115L35 112" stroke-width="3.2" opacity="0.85"/>
-
-        <!-- center diamond details -->
-        <path d="M82 62L102 82L82 102L62 82Z" stroke-width="4" opacity="0.9"/>
-      </g>
-      <circle cx="82" cy="82" r="12" fill="#ffffff"/>
-      <circle cx="82" cy="82" r="22" fill="none" stroke="#ffffff" stroke-opacity="0.4" stroke-width="2.5"/>
-
-      <!-- frost crystals and sparkles -->
-      <g fill="#ffffff">
-        <path d="M38 28l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" opacity="0.8"/>
-        <path d="M128 32l1.8 5 5 1.8-5 1.8-1.8 5-1.8-5-5-1.8 5-1.8z" opacity="0.75"/>
-        <path d="M132 124l1.8 5 5 1.8-5 1.8-1.8 5-1.8-5-5-1.8 5-1.8z" opacity="0.7"/>
-        <path d="M32 122l1.6 4.5 4.5 1.6-4.5 1.6-1.6 4.5-1.6-4.5-4.5-1.6 4.5-1.6z" opacity="0.65"/>
-        <circle cx="54" cy="26" r="1.6" opacity="0.7"/>
-        <circle cx="118" cy="142" r="1.8" opacity="0.65"/>
-      </g>
-
-      <!-- glass reflection and inner shading -->
-      <path d="M4 34Q4 4 34 4H112Q80 22 56 30Q28 38 4 58Z" fill="#ffffff" opacity="0.24"/>
-      <path d="M0 138Q0 164 38 164H126Q150 164 160 140Q140 156 112 154H40Q18 154 0 138Z"
-            fill="#071f5a" opacity="0.24"/>
+    <ellipse cx="256" cy="174" rx="20" ry="68" fill="#8a6cff" opacity="0.20"/>
+    <path d="M244 114L252 104L260 116L267 108L269 130L262 142L271 154L262 168L270 182L262 196L269 210L260 222L267 234L259 244L252 234L245 244L241 230L248 216L239 202L247 188L239 174L247 160L239 146L247 132L240 122Z"
+          fill="url(#gObsidian)" stroke="#b9a4ff" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M251 120L254 146L250 172L255 198L251 224L254 238" fill="none"
+          stroke="#e2d9ff" stroke-width="2.4" stroke-linecap="round" opacity="0.78"/>
+    <path d="M259 132L262 158L258 184L263 208L259 228" fill="none"
+          stroke="#120a24" stroke-width="2.2" stroke-linecap="round" opacity="0.55"/>
+    <path d="M242 122L244 150L241 180L245 208L243 232" fill="none"
+          stroke="#ffb23c" stroke-width="2.2" stroke-linecap="round" opacity="0.68"/>
+    <path d="M268 124L266 154L269 184L265 212L267 232" fill="none"
+          stroke="#8ce8ff" stroke-width="2.2" stroke-linecap="round" opacity="0.68"/>
+    <path d="M246 130L237 140L248 150Z" fill="#5a4a92"/>
+    <path d="M267 160L277 170L266 180Z" fill="#7e6ac2"/>
+    <path d="M245 204L235 214L247 224Z" fill="#6a58a8"/>
+    <path d="M267 212L278 222L265 231Z" fill="#4a3a82"/>
+    <g fill="#ffffff" opacity="0.2">
+      <circle cx="241" cy="104" r="4"/>
+      <circle cx="250" cy="96" r="3"/>
+      <circle cx="266" cy="100" r="4.5"/>
+      <circle cx="274" cy="108" r="3"/>
     </g>
-    <rect x="3" y="3" width="158" height="158" rx="35" fill="none"
-          stroke="#ffffff" stroke-opacity="0.48" stroke-width="2.5"/>
-    <rect x="8" y="8" width="148" height="148" rx="30" fill="none"
-          stroke="#1b57a8" stroke-opacity="0.18" stroke-width="1.5"/>
+  </g>
+
+  <!-- ============ fire bottom -> plant top: MELTING, one liquid edge ============ -->
+  <g>
+    <ellipse cx="168" cy="266" rx="82" ry="24" fill="#ff7a1a" opacity="0.24"/>
+
+    <!-- liquid edge: same gradient as the fire block, seamless at the join, with three soft lobes -->
+    <path d="M96 226H238V242C238 247 234 250 230 254C225 259 222 263 222 270C222 278 212 281 208 274C205 267 202 258 195 254C188 252 188 264 182 276C175 292 158 292 152 278C148 269 148 260 143 254C136 252 134 262 128 273C121 286 104 285 100 272C98 263 97 254 96 248Z"
+          fill="url(#gLavaFlow)"/>
+    <path d="M96 226H238V242C238 247 234 250 230 254C225 259 222 263 222 270C222 278 212 281 208 274C205 267 202 258 195 254C188 252 188 264 182 276C175 292 158 292 152 278C148 269 148 260 143 254C136 252 134 262 128 273C121 286 104 285 100 272C98 263 97 254 96 248Z"
+          fill="url(#gLavaHot)"/>
+
+    <!-- molten cracks and glossy highlights integrated with the liquid edge -->
+    <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M104 244C116 240 124 248 136 244C150 240 160 248 174 244C188 240 202 248 216 244C222 242 228 244 232 242"
+            stroke="#ffb23c" stroke-width="2.4" opacity="0.72"/>
+      <path d="M110 236C122 231 132 240 144 234C158 228 170 238 184 233C198 228 210 238 224 233"
+            stroke="#ffe9a8" stroke-width="3.2" opacity="0.55"/>
+      <path d="M111 264C108 270 110 276 116 279" stroke="#fff3b0" stroke-width="3" opacity="0.72"/>
+      <path d="M163 266C159 275 161 284 168 289" stroke="#fff3b0" stroke-width="3.2" opacity="0.72"/>
+      <path d="M201 262C199 266 200 271 205 275" stroke="#fff3b0" stroke-width="2.8" opacity="0.68"/>
+      <path d="M176 280C182 284 190 284 195 279" stroke="#ffd166" stroke-width="2.4" opacity="0.55"/>
+    </g>
+    <g fill="#ffd166" opacity="0.85">
+      <circle cx="119" cy="244" r="2.6"/>
+      <circle cx="158" cy="240" r="2.2"/>
+      <circle cx="192" cy="246" r="2.8"/>
+      <circle cx="226" cy="252" r="2"/>
+    </g>
+    <g fill="#ff8a24" opacity="0.75">
+      <circle cx="113" cy="280" r="3.4"/>
+      <circle cx="170" cy="288" r="4"/>
+      <circle cx="214" cy="275" r="3"/>
+      <circle cx="140" cy="272" r="2.4"/>
+    </g>
+
+    <!-- melting glow where lava meets the plant top -->
+    <path d="M104 264C122 256 140 270 160 264C180 258 200 272 222 264C230 274 210 284 190 280C170 276 150 288 130 282C116 278 106 274 104 264Z"
+          fill="url(#gMelt)" opacity="0.58"/>
+    <path d="M116 276C130 272 140 280 154 277M178 281C192 276 204 282 218 277"
+          fill="none" stroke="#fff2a8" stroke-width="2.6" stroke-linecap="round" opacity="0.65"/>
+    <g fill="#ffd166" opacity="0.82">
+      <circle cx="146" cy="288" r="3.2"/>
+      <circle cx="190" cy="288" r="3"/>
+      <circle cx="228" cy="277" r="2.6"/>
+    </g>
+    <g fill="#eaffbd" opacity="0.68">
+      <ellipse cx="126" cy="282" rx="5" ry="2.2" transform="rotate(-18 126 282)"/>
+      <ellipse cx="172" cy="284" rx="5.5" ry="2.4" transform="rotate(14 172 284)"/>
+      <ellipse cx="212" cy="282" rx="4.5" ry="2" transform="rotate(-12 212 282)"/>
+    </g>
+  </g>
+
+  <!-- ============ water bottom -> ice top: LIQUID + FREEZING, one liquid edge ============ -->
+  <g>
+    <ellipse cx="348" cy="266" rx="82" ry="24" fill="#4db8ff" opacity="0.22"/>
+
+    <!-- liquid edge: same gradient as the water block, seamless at the join, with three soft lobes -->
+    <path d="M270 226H420V242C420 246 416 250 412 255C408 260 404 264 404 271C404 279 393 281 389 274C386 267 383 258 377 254C369 252 368 264 362 276C355 292 334 293 327 279C323 270 323 260 317 254C310 252 307 262 301 272C294 284 278 282 274 270C272 262 271 254 270 247Z"
+          fill="url(#gWaterFlow)"/>
+    <path d="M270 226H420V242C420 246 416 250 412 255C408 260 404 264 404 271C404 279 393 281 389 274C386 267 383 258 377 254C369 252 368 264 362 276C355 292 334 293 327 279C323 270 323 260 317 254C310 252 307 262 301 272C294 284 278 282 274 270C272 262 271 254 270 247Z"
+          fill="url(#gWaterGlow)"/>
+
+    <!-- wave glosses, bubbles and highlights integrated with the liquid edge -->
+    <g fill="none" stroke-linecap="round">
+      <path d="M278 238C292 232 304 242 318 236C332 230 344 240 358 234C372 228 386 240 400 234C408 230 414 236 418 233"
+            stroke="#f2fdff" stroke-width="3.2" opacity="0.58"/>
+      <path d="M283 264C280 271 284 277 290 280" stroke="#ffffff" stroke-width="3" opacity="0.7"/>
+      <path d="M337 266C332 276 335 286 342 291" stroke="#ffffff" stroke-width="3.2" opacity="0.72"/>
+      <path d="M395 262C393 267 395 272 400 276" stroke="#ffffff" stroke-width="2.8" opacity="0.68"/>
+      <path d="M352 281C360 285 370 284 376 279" stroke="#d8f8ff" stroke-width="2.4" opacity="0.6"/>
+    </g>
+    <g fill="none" stroke="#eafcff" opacity="0.62">
+      <circle cx="312" cy="252" r="3.2" stroke-width="1.8"/>
+      <circle cx="356" cy="248" r="2.6" stroke-width="1.6"/>
+      <circle cx="407" cy="256" r="2.4" stroke-width="1.6"/>
+      <circle cx="294" cy="246" r="2" stroke-width="1.4"/>
+    </g>
+    <g fill="#ffffff" opacity="0.72">
+      <circle cx="311" cy="250.5" r="1"/>
+      <circle cx="355" cy="246.8" r="0.9"/>
+      <circle cx="406" cy="255" r="0.8"/>
+    </g>
+
+    <!-- freezing: frost spreads from the ice top into the lower liquid lobes -->
+    <path d="M280 280C300 274 320 288 340 281C360 274 382 288 402 280C414 276 422 280 426 277L426 284C416 288 404 285 394 289C378 293 360 286 342 290C322 294 302 286 282 289Z"
+          fill="#eafcff" opacity="0.42"/>
+    <g fill="#eafcff" opacity="0.86">
+      <path d="M300 284l5 5-5 5-5-5z"/>
+      <path d="M352 286l6 6-6 6-6-6z"/>
+      <path d="M400 282l5 5-5 5-5-5z"/>
+    </g>
+    <g fill="#ffffff" opacity="0.88">
+      <path d="M304 290l1.5 4.2 4.2 1.5-4.2 1.5-1.5 4.2-1.5-4.2-4.2-1.5 4.2-1.5z"/>
+      <path d="M356 292l1.8 4.8 4.8 1.8-4.8 1.8-1.8 4.8-1.8-4.8-4.8-1.8 4.8-1.8z"/>
+      <path d="M404 286l1.4 3.8 3.8 1.4-3.8 1.4-1.4 3.8-1.4-3.8-3.8-1.4 3.8-1.4z"/>
+      <circle cx="326" cy="286" r="1.7"/>
+      <circle cx="382" cy="288" r="1.7"/>
+      <circle cx="276" cy="280" r="1.5"/>
+    </g>
+    <path d="M304 265C322 259 346 268 366 262C386 256 406 264 422 260C426 268 412 272 398 270C378 268 360 278 342 274C326 270 312 276 304 270Z"
+          fill="#b8f5ff" opacity="0.3"/>
   </g>
 
   <!-- foreground gleams between tiles -->
   <g fill="#ffffff">
-    <path d="M250 72l2.4 6.8 6.8 2.4-6.8 2.4-2.4 6.8-2.4-6.8-6.8-2.4 6.8-2.4z" opacity="0.75"/>
-    <path d="M250 404l2 5.6 5.6 2-5.6 2-2 5.6-2-5.6-5.6-2 5.6-2z" opacity="0.55"/>
+    <path d="M250 70l2.4 6.8 6.8 2.4-6.8 2.4-2.4 6.8-2.4-6.8-6.8-2.4 6.8-2.4z" opacity="0.7"/>
+    <path d="M250 400l2 5.6 5.6 2-5.6 2-2 5.6-2-5.6-5.6-2 5.6-2z" opacity="0.45"/>
   </g>
 </svg>
