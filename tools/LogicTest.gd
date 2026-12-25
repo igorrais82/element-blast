@@ -14,6 +14,8 @@ var valid_types := [
 
 func _ready() -> void:
 	print("=== Element Blast logic test ===")
+	_check(SandSim.SUB >= 12,
+		"sandbox should use at least 12 pixels per cell (got %d)" % SandSim.SUB)
 	test_line_clear()
 	test_shape_geometry()
 	test_sand_falls()

@@ -68,6 +68,30 @@ func _ready() -> void:
 	main._hide_level_briefing()
 	_check(main.game.tray_guarantee == "water",
 		"obsidian level should guarantee water in the tray")
+	_check(main._music_paths.has("flood") and main._music_paths.has("firestorm") \
+		and main._music_paths.has("ice_age") and main._music_paths.has("bloom"),
+		"every event should have its own music track")
+	var tracks_ok := true
+	for key in ["ambient", "flood", "firestorm", "ice_age", "bloom"]:
+		if load(str(main._music_paths[key])) == null:
+			tracks_ok = false
+	_check(tracks_ok, "all music tracks should load")
+	main.start_campaign_level(9)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	main._hide_level_briefing()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check(main._music_current_key == "bloom",
+		"bloom event should switch music to its own track (got %s)" % main._music_current_key)
+	main.start_campaign_level(10)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	main._hide_level_briefing()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check(main._music_current_key == "flood",
+		"flood event should switch music to its own track (got %s)" % main._music_current_key)
 
 	# --- hazard cubes: touching a forbidden cube fails the level ----------
 	main.start_campaign_level(5)

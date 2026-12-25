@@ -702,8 +702,10 @@ func _trigger_surge() -> void:
 
 	var placed := false
 	var start_col := 0
-	var width := maxi(3, int(round(3.0 * surge_scale)))
-	var height := maxi(8, int(round(float(rng.randi_range(10, 18)) * surge_scale)))
+	var pixel_scale := float(SandSim.SUB) / 8.0
+	var width := maxi(3, int(round(3.0 * surge_scale * pixel_scale)))
+	var height := maxi(8, int(round(
+		float(rng.randi_range(10, 18)) * surge_scale * pixel_scale)))
 	if not free_columns.is_empty():
 		start_col = int(free_columns[rng.randi() % free_columns.size()])
 		start_col = clampi(start_col - int(width * 0.5), 0, sand.w - width)

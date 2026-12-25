@@ -22,6 +22,11 @@ func _initialize() -> void:
 	preview.save_png("res://docs/icon.png")
 	print("docs/icon.png")
 
+	var android_icon := image.duplicate() as Image
+	android_icon.resize(192, 192, Image.INTERPOLATE_LANCZOS)
+	android_icon.save_png("res://assets/android/icon_192.png")
+	print("assets/android/icon_192.png")
+
 	var frames: Array[PackedByteArray] = []
 	for icon_size in ICO_SIZES:
 		var copy := image.duplicate() as Image

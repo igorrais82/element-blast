@@ -2,12 +2,12 @@ class_name SandSim
 extends RefCounted
 ## Particle-level falling-sand simulation for the awakening phase.
 ##
-## Every board cell (8x8) is blown up into an 8x8 block of particles, so the
-## whole board is a 64x64 sandbox. Particles fall, liquids spread and level,
-## lava is viscous, acid eats solids. After the show the field is quantized
-## back into 8x8 board cells.
+## Every board cell (8x8) is blown up into an 12x12 block of particles, so the
+## whole board is a 96x96 sandbox (80x80 in low-quality mode). Particles fall,
+## liquids spread and level, lava is viscous, acid eats solids. After the show
+## the field is quantized back into 8x8 board cells.
 
-const SUB := 8
+static var SUB := 12
 const DEFAULT_CELLS := 8
 var cells := DEFAULT_CELLS
 var w := DEFAULT_CELLS * SUB
@@ -1295,6 +1295,10 @@ func _swap(a: int, b: int) -> void:
 
 func quantize() -> Array:
 	var count_cells := cells * cells
+	var cell_area := float(SUB * SUB)
+	var min_solid := maxi(1, int(round(cell_area * 0.25)))
+	var min_liquid := maxi(1, int(round(cell_area * 0.375)))
+	var min_dominant := maxi(1, int(round(cell_area * 0.125)))
 	var block_counts := PackedInt32Array()
 	block_counts.resize(count_cells * TYPE_COUNT)
 	var totals := PackedInt32Array()
@@ -1334,16 +1338,18 @@ func quantize() -> Array:
 
 	for type in QUANT_ORDER:
 		var total := totals[type]
-		var minimum := 16 if type == STONE or type == ICE or type == OBSIDIAN \
+		var minimum := min_solid if type == STONE or type == ICE or type == OBSIDIAN \
 			or type == GLASS or type == PLANT or type == CRYSTAL or type == COAL \
 			or type == SPONGE or type == SEAWEED or type == FLOWER \
-			or (type >= IRON and type != MERCURY and type != SLIME and type != POLLEN) else 24
+			or (type >= IRON and type != MERCURY and type != SLIME and type != POLLEN) \
+			else min_liquid
 		if total < minimum:
 			continue
-		var budget := maxi(1, int(round(float(total) / 64.0)))
+		var budget := maxi(1, int(round(float(total) / cell_area)))
 		var candidates: Array = []
 		for bi in count_cells:
-			if assigned[bi] == -1 and dominant[bi] == type and dominant_count[bi] >= 8:
+			if assigned[bi] == -1 and dominant[bi] == type \
+					and dominant_count[bi] >= min_dominant:
 				candidates.append(bi)
 		candidates.sort_custom(func(a: int, b: int) -> bool:
 			return dominant_count[a] > dominant_count[b]

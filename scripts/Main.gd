@@ -99,6 +99,17 @@ var sound_button: Button
 var settings_sound_btn: Button
 var settings_haptics_btn: Button
 var music_player: AudioStreamPlayer
+var _music_paths := {
+	"ambient": "res://assets/audio/ambient_loop.ogg",
+	"flood": "res://assets/audio/event_flood.ogg",
+	"firestorm": "res://assets/audio/event_firestorm.ogg",
+	"ice_age": "res://assets/audio/event_ice_age.ogg",
+	"bloom": "res://assets/audio/event_bloom.ogg",
+}
+var _music_cache := {}
+var _music_current_key := ""
+var _music_tween: Tween
+const MUSIC_VOLUME_DB := -4.0
 var pause_btn: Button
 
 var _display_font_res: Font
@@ -128,6 +139,7 @@ var _shake_strength := 0.0
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	QualitySettings.configure()
+	SandSim.SUB = 10 if QualitySettings.low_end else 12
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--theme="):
 			Profile.theme = "light" if arg.substr(8) == "light" else "dark"
@@ -201,6 +213,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	reaction_cd = maxf(0.0, reaction_cd - delta)
 	_update_shake(delta)
+	_update_music_for_state()
 	if game != null:
 		game.update(delta)
 		_update_live_scoring(delta)
@@ -2271,16 +2284,83 @@ func _update_shake(delta: float) -> void:
 
 
 func _start_music() -> void:
-	var stream = load("res://assets/audio/ambient_loop.ogg")
-	if stream == null:
-		return
-	if stream is AudioStreamOggVorbis:
-		stream.loop = true
 	music_player = AudioStreamPlayer.new()
-	music_player.stream = stream
-	music_player.volume_db = -4.0
+	music_player.volume_db = MUSIC_VOLUME_DB
 	add_child(music_player)
+	_switch_music(_music_desired_key(), true)
+
+
+func _overlay_visible(overlay: Control) -> bool:
+	return overlay != null and overlay.visible
+
+
+func _music_desired_key() -> String:
+	if game == null:
+		return "ambient"
+	if _overlay_visible(over_overlay) \
+			or (_overlay_visible(menu_overlay) and not campaign_active) \
+			or (_overlay_visible(complete_overlay) and not campaign_active):
+		return "ambient"
+	if game.event_active and game.mode in ["playing", "awakening", "paused"]:
+		var id := str(game.current_event.get("id", ""))
+		if id != "" and _music_paths.has(id):
+			return id
+	return "ambient"
+
+
+func _update_music_for_state() -> void:
+	var key := _music_desired_key()
+	if key != _music_current_key:
+		_switch_music(key)
+
+
+func _switch_music(key: String, instant := false) -> void:
+	if not _music_paths.has(key):
+		key = "ambient"
+	var stream: AudioStream = _music_cache.get(key)
+	if stream == null:
+		stream = load(_music_paths[key]) as AudioStream
+		if stream == null:
+			return
+		if stream is AudioStreamOggVorbis:
+			stream.loop = true
+		_music_cache[key] = stream
+	if music_player == null:
+		_music_current_key = key
+		return
+	if key == _music_current_key and music_player.playing \
+			and music_player.stream == stream:
+		return
+	_music_current_key = key
+	if _music_tween != null and _music_tween.is_valid():
+		_music_tween.kill()
+	if instant or not music_player.playing:
+		music_player.stop()
+		music_player.stream = stream
+		music_player.volume_db = _music_track_db(key)
+		music_player.play()
+		return
+	var target_db := _music_track_db(key)
+	_music_tween = create_tween()
+	_music_tween.tween_property(music_player, "volume_db", -36.0, 0.30)
+	_music_tween.tween_callback(_swap_music_stream.bind(stream, target_db))
+	_music_tween.tween_property(music_player, "volume_db", target_db, 0.45)
+
+
+func _music_track_db(key: String) -> float:
+	if key == "firestorm":
+		return -1.5
+	return MUSIC_VOLUME_DB
+
+
+func _swap_music_stream(stream: AudioStream, target_db: float) -> void:
+	if music_player == null:
+		return
+	music_player.stop()
+	music_player.stream = stream
+	music_player.volume_db = -36.0
 	music_player.play()
+	# The following tween raises volume to target_db.
 
 
 func _notification(what: int) -> void:
@@ -2293,9 +2373,12 @@ func _notification(what: int) -> void:
 
 
 func _exit_tree() -> void:
+	if _music_tween != null and _music_tween.is_valid():
+		_music_tween.kill()
 	if music_player != null:
 		music_player.stop()
 		music_player.stream = null
+	_music_cache.clear()
 
 
 func _temperature_name(value: int) -> String:
