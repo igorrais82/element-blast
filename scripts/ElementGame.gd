@@ -178,6 +178,11 @@ var last_event: Dictionary = {}
 
 var rng := RandomNumberGenerator.new()
 var random_events := true
+var tray_bonus := {}
+var tray_guarantee := ""
+var line_bonus := 1.0
+var reaction_bonus := 1.0
+var start_score_bonus := 0
 var _mode_before_pause := "playing"
 var _first_refill := true
 
@@ -206,7 +211,7 @@ func reset() -> void:
 		row.resize(cols)
 		board.append(row)
 	pieces = []
-	score = 0
+	score = start_score_bonus
 	moves_left = AWAKEN_EVERY
 	mode = "menu"
 	new_record = false
@@ -406,6 +411,16 @@ func _refill() -> void:
 			fresh[slot]["element"] = str(
 				event_elements[rng.randi_range(0, event_elements.size() - 1)])
 
+	if tray_guarantee != "":
+		var has_guaranteed := false
+		for piece in fresh:
+			if str(piece["element"]) == tray_guarantee:
+				has_guaranteed = true
+				break
+		if not has_guaranteed:
+			var slot := rng.randi_range(0, fresh.size() - 1)
+			fresh[slot]["element"] = tray_guarantee
+
 	pieces = fresh
 	game_event.emit("refill", {})
 
@@ -430,6 +445,8 @@ func _active_weights() -> Dictionary:
 		var pack_weights: Dictionary = PACK_WEIGHTS.get(pack_id, {})
 		for element in pack_weights:
 			weights[element] = float(weights.get(element, 0.0)) + float(pack_weights[element])
+	for element in tray_bonus:
+		weights[element] = float(weights.get(element, 0.0)) + float(tray_bonus[element])
 	return weights
 
 
@@ -580,7 +597,7 @@ func clear_lines() -> Dictionary:
 				cleared.append({"r": r, "c": c, "t": cell["t"]})
 				board[r][c] = null
 
-	var points: int = cleared.size() * 10 * lines
+	var points: int = int(round(float(cleared.size() * 10 * lines) * line_bonus))
 	score += points
 	stats["lines"] += lines
 	game_event.emit("clear", {
@@ -806,6 +823,7 @@ func _apply_sand_events(events: Dictionary) -> int:
 			"shatter":
 				points += 2 * count
 		stats["reactions"] += count
+	points = int(round(float(points) * reaction_bonus))
 	score += points
 	return points
 

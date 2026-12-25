@@ -52,6 +52,10 @@ var progress_missions_box: VBoxContainer
 var progress_collection_box: GridContainer
 var progress_achievements_box: GridContainer
 var progress_stars_label: Label
+var progress_daily_bonus_label: Label
+var records_overlay: Control
+var records_summary_label: Label
+var records_list_box: VBoxContainer
 var menu_progress_label: Label
 var mode_overlay: Control
 var campaign_overlay: Control
@@ -64,11 +68,13 @@ var complete_stars: Label
 var complete_stats: Label
 var complete_next_btn: Button
 var complete_retry_btn: Button
+var complete_skip_btn: Button
 var briefing_overlay: Control
 var briefing_level_label: Label
 var briefing_title: Label
 var briefing_goal: Label
 var briefing_rule: Label
+var briefing_bonus: Label
 var briefing_open := false
 var daily_button: Button
 var menu_reward_btn: Button
@@ -90,6 +96,9 @@ var final_stats: Label
 var pause_stats: Label
 var new_record_label: Label
 var sound_button: Button
+var settings_sound_btn: Button
+var settings_haptics_btn: Button
+var music_player: AudioStreamPlayer
 var pause_btn: Button
 
 var _display_font_res: Font
@@ -111,6 +120,9 @@ var complete_level_index := 0
 var _score_tween: Tween
 var _count_tween: Tween
 var _overlay_tweens := {}
+var _shake_time := 0.0
+var _shake_duration := 0.0
+var _shake_strength := 0.0
 
 
 func _ready() -> void:
@@ -134,6 +146,7 @@ func _ready() -> void:
 
 	sfx = SfxPlayer.new()
 	add_child(sfx)
+	_start_music()
 
 	backdrop = AuroraBackdrop.new()
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -147,6 +160,7 @@ func _ready() -> void:
 	_build_store_overlay()
 	_build_ad_overlay()
 	_build_progress_overlay()
+	_build_records_overlay()
 	_build_campaign_overlay()
 	_build_mode_overlay()
 	_build_complete_overlay()
@@ -168,6 +182,7 @@ func _ready() -> void:
 			board_view.visual_style = clampi(int(arg.substr(8)), 0, 5)
 
 	_update_sound_button()
+	_update_haptics_button()
 	_refresh_event_visuals()
 	_update_hud()
 	campaign_level_index = Progression.highest_unlocked(CampaignData.count()) - 1
@@ -185,6 +200,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	reaction_cd = maxf(0.0, reaction_cd - delta)
+	_update_shake(delta)
 	if game != null:
 		game.update(delta)
 		_update_live_scoring(delta)
@@ -269,6 +285,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		if briefing_open:
 			_hide_level_briefing()
+			return
+		if records_overlay != null and records_overlay.visible:
+			_hide_records()
 			return
 		if progress_overlay != null and progress_overlay.visible:
 			_hide_progress()
@@ -562,7 +581,9 @@ func _build_overlays() -> void:
 	pause_title.add_theme_color_override("font_shadow_color", Color(0.25, 0.65, 1.0, 0.3))
 	pause_title.add_theme_constant_override("shadow_offset_y", 4)
 	pause_body.add_child(pause_title)
-	pause_stats = _centered_label("", 22, ThemeKit.text_secondary())
+	pause_stats = _centered_label("", 19, ThemeKit.text_secondary())
+	pause_stats.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	pause_stats.custom_minimum_size = Vector2(410, 0)
 	pause_body.add_child(pause_stats)
 
 	var resume_btn := _make_button("ПРОДОЛЖИТЬ", true, 70)
@@ -754,6 +775,19 @@ func _build_settings_overlay() -> void:
 		size_btn.add_theme_font_size_override("font_size", 22)
 		size_btn.pressed.connect(_set_board_size.bind(size))
 		size_row.add_child(size_btn)
+
+	body.add_child(_label("ЗВУК И ВИБРАЦИЯ", 20, ThemeKit.text_secondary()))
+	var feedback_row := HBoxContainer.new()
+	feedback_row.add_theme_constant_override("separation", 10)
+	body.add_child(feedback_row)
+	settings_sound_btn = _make_button("ЗВУК: ВКЛ", false, 58)
+	settings_sound_btn.add_theme_font_size_override("font_size", 18)
+	settings_sound_btn.pressed.connect(_toggle_sound)
+	feedback_row.add_child(settings_sound_btn)
+	settings_haptics_btn = _make_button("ВИБРАЦИЯ: ВКЛ", false, 58)
+	settings_haptics_btn.add_theme_font_size_override("font_size", 18)
+	settings_haptics_btn.pressed.connect(_toggle_haptics)
+	feedback_row.add_child(settings_haptics_btn)
 
 	var back_btn := _make_button("НАЗАД", false, 62)
 	back_btn.pressed.connect(_hide_settings)
@@ -1007,6 +1041,10 @@ func _build_progress_overlay() -> void:
 	daily_button.add_theme_font_size_override("font_size", 18)
 	daily_button.pressed.connect(_claim_daily)
 	body.add_child(daily_button)
+	progress_daily_bonus_label = _centered_label("", 16, Color("#ffca63"))
+	progress_daily_bonus_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	progress_daily_bonus_label.custom_minimum_size = Vector2(520, 0)
+	body.add_child(progress_daily_bonus_label)
 
 	body.add_child(_centered_label("ЕЖЕДНЕВНЫЕ ЗАДАНИЯ", 15, ThemeKit.text_muted()))
 	progress_missions_box = VBoxContainer.new()
@@ -1015,7 +1053,7 @@ func _build_progress_overlay() -> void:
 
 	body.add_child(_centered_label("КОЛЛЕКЦИЯ СТИХИЙ", 15, ThemeKit.text_muted()))
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(0, 210)
+	scroll.custom_minimum_size = Vector2(0, 160)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	body.add_child(scroll)
 	progress_collection_box = GridContainer.new()
@@ -1033,9 +1071,17 @@ func _build_progress_overlay() -> void:
 	progress_achievements_box.add_theme_constant_override("v_separation", 6)
 	body.add_child(progress_achievements_box)
 
-	var back_btn := _make_button("НАЗАД", false, 62)
+	var progress_buttons := HBoxContainer.new()
+	progress_buttons.add_theme_constant_override("separation", 10)
+	body.add_child(progress_buttons)
+	var records_btn := _make_button("РЕЙТИНГИ", false, 60)
+	records_btn.add_theme_font_size_override("font_size", 20)
+	records_btn.pressed.connect(_show_records)
+	progress_buttons.add_child(records_btn)
+	var back_btn := _make_button("НАЗАД", false, 60)
+	back_btn.add_theme_font_size_override("font_size", 20)
 	back_btn.pressed.connect(_hide_progress)
-	body.add_child(back_btn)
+	progress_buttons.add_child(back_btn)
 
 
 func _refresh_progress() -> void:
@@ -1126,6 +1172,100 @@ func _show_progress() -> void:
 func _hide_progress() -> void:
 	sfx.play("ui")
 	_hide_overlay(progress_overlay)
+
+
+func _build_records_overlay() -> void:
+	records_overlay = _make_overlay(0.82)
+	var panel := _make_panel(620)
+	(records_overlay.get_node("Center") as CenterContainer).add_child(panel)
+	var body: VBoxContainer = panel.get_node("Margin/Body")
+
+	body.add_child(_centered_label("РЕЙТИНГИ", 24, ThemeKit.text_secondary()))
+	var title := _centered_label("ЛИЧНЫЕ РЕКОРДЫ", 44, ThemeKit.text_primary())
+	title.add_theme_font_override("font", _display_font())
+	body.add_child(title)
+	body.add_child(_centered_label("ОФЛАЙН · ЛУЧШИЕ ЗАБЕГИ НА ЭТОМ УСТРОЙСТВЕ",
+		14, ThemeKit.text_muted()))
+	records_summary_label = _centered_label("", 20, Color("#ffca63"))
+	body.add_child(records_summary_label)
+
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(0, 430)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	body.add_child(scroll)
+	records_list_box = VBoxContainer.new()
+	records_list_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	records_list_box.add_theme_constant_override("separation", 6)
+	scroll.add_child(records_list_box)
+
+	var back_btn := _make_button("НАЗАД", false, 60)
+	back_btn.pressed.connect(_hide_records)
+	body.add_child(back_btn)
+
+
+func _refresh_records() -> void:
+	if records_list_box == null:
+		return
+	var week := Progression.best_week_score()
+	records_summary_label.text = "Лучший: %d   •   За 7 дней: %d\nКампания: %d/%d   •   ★ %d/%d" % [
+		Profile.best, week,
+		Progression.campaign_completed_count(), CampaignData.count(),
+		Progression.total_level_stars(), CampaignData.count() * 3]
+	for child in records_list_box.get_children():
+		records_list_box.remove_child(child)
+		child.queue_free()
+	if Progression.runs.is_empty():
+		var empty := _centered_label(
+			"Пока нет завершённых партий.\nСыграй в бесконечном режиме, чтобы появился рекорд.",
+			18, ThemeKit.text_secondary())
+		empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		empty.custom_minimum_size = Vector2(500, 120)
+		records_list_box.add_child(empty)
+		return
+	for i in mini(10, Progression.runs.size()):
+		var run: Dictionary = Progression.runs[i]
+		var row := PanelContainer.new()
+		var best_row := i == 0
+		var bg := Color(1.0, 0.79, 0.39, 0.10) if best_row \
+			else ThemeKit.button_secondary_bg()
+		var border := Color(1.0, 0.79, 0.39, 0.35) if best_row \
+			else ThemeKit.panel_border()
+		row.add_theme_stylebox_override("panel", _flat(bg, 14, border, 1, 12, 8))
+		records_list_box.add_child(row)
+		var line := HBoxContainer.new()
+		line.add_theme_constant_override("separation", 10)
+		row.add_child(line)
+		var rank := _label("#%d" % (i + 1), 20,
+			Color("#ffca63") if best_row else ThemeKit.text_secondary())
+		rank.custom_minimum_size = Vector2(44, 0)
+		line.add_child(rank)
+		var col := VBoxContainer.new()
+		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		col.add_theme_constant_override("separation", 1)
+		line.add_child(col)
+		col.add_child(_label("%d очков" % int(run.get("score", 0)), 20,
+			ThemeKit.text_primary()))
+		var dt := Time.get_datetime_dict_from_unix_time(int(float(run.get("ts", 0.0))))
+		var details := "%s · %d линий · %d реакций · %02d.%02d" % [
+			str(run.get("label", "БЕСКОНЕЧНО")), int(run.get("lines", 0)),
+			int(run.get("reactions", 0)), int(dt.get("day", 1)),
+			int(dt.get("month", 1))]
+		col.add_child(_label(details, 14, ThemeKit.text_secondary()))
+
+
+func _show_records() -> void:
+	sfx.play("ui")
+	_refresh_records()
+	_hide_overlay(progress_overlay)
+	_show_overlay(records_overlay)
+
+
+func _hide_records() -> void:
+	sfx.play("ui")
+	_hide_overlay(records_overlay)
+	_refresh_daily_button()
+	_refresh_progress()
+	_show_overlay(progress_overlay)
 
 
 func _on_mission_completed(mission: Dictionary) -> void:
@@ -1308,6 +1448,11 @@ func _build_complete_overlay() -> void:
 	complete_retry_btn = _make_button("ЗАНОВО", false, 66)
 	complete_retry_btn.pressed.connect(_on_complete_retry)
 	row.add_child(complete_retry_btn)
+	complete_skip_btn = _make_button("ПРОПУСТИТЬ", false, 66)
+	complete_skip_btn.add_theme_font_size_override("font_size", 16)
+	complete_skip_btn.pressed.connect(_on_complete_skip)
+	complete_skip_btn.visible = false
+	row.add_child(complete_skip_btn)
 
 	var menu_btn := _make_button("В МЕНЮ", false, 58)
 	menu_btn.pressed.connect(go_to_menu)
@@ -1322,6 +1467,19 @@ func _on_complete_next() -> void:
 
 func _on_complete_retry() -> void:
 	start_campaign_level(complete_level_index)
+
+
+func _on_complete_skip() -> void:
+	var level := CampaignData.get_level(complete_level_index)
+	if level.is_empty():
+		return
+	sfx.play("ui")
+	Progression.skip_campaign_level(int(level["id"]))
+	var next := complete_level_index + 1
+	if next < CampaignData.count():
+		start_campaign_level(next)
+	else:
+		go_to_menu()
 
 
 func _build_briefing_overlay() -> void:
@@ -1345,6 +1503,10 @@ func _build_briefing_overlay() -> void:
 	briefing_rule.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	briefing_rule.custom_minimum_size = Vector2(560, 0)
 	body.add_child(briefing_rule)
+	briefing_bonus = _centered_label("", 18, ThemeKit.accent_text(Color("#7fe08a")))
+	briefing_bonus.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	briefing_bonus.custom_minimum_size = Vector2(560, 0)
+	body.add_child(briefing_bonus)
 	body.add_child(_centered_label("НАЖМИ, ЧТОБЫ НАЧАТЬ", 15, ThemeKit.text_muted()))
 
 	briefing_overlay.gui_input.connect(_on_briefing_gui_input)
@@ -1364,6 +1526,10 @@ func _show_level_briefing(level: Dictionary) -> void:
 	var rule := CampaignData.rule_text(level)
 	briefing_rule.text = rule
 	briefing_rule.visible = rule != ""
+	var bonus := Progression.daily_bonus_id()
+	briefing_bonus.visible = bonus != ""
+	if bonus != "":
+		briefing_bonus.text = "БОНУС ДНЯ: " + Progression.daily_bonus_text(bonus)
 	_show_overlay(briefing_overlay)
 
 
@@ -1409,6 +1575,13 @@ func _refresh_daily_button() -> void:
 			else ThemeKit.button_secondary_border()
 		menu_reward_btn.add_theme_stylebox_override("normal", _flat(
 			ThemeKit.button_secondary_bg(), 17, border, 2 if claimable else 1, 11, 11))
+	if progress_daily_bonus_label != null:
+		var active_bonus := Progression.daily_bonus_id()
+		if active_bonus != "":
+			progress_daily_bonus_label.text = "БОНУС ДНЯ: " + Progression.daily_bonus_text(active_bonus)
+		else:
+			progress_daily_bonus_label.text = "Бонус на сегодня: " + \
+				Progression.daily_bonus_text(Progression.daily_bonus_today())
 
 
 func _claim_daily() -> void:
@@ -1516,15 +1689,21 @@ func _complete_campaign_level(level: Dictionary) -> void:
 		earned = 2
 	Progression.complete_campaign_level(int(level["id"]), earned)
 	Progression.record_max("score_max", game.score)
+	Progression.record("run_score", game.score)
+	Progression.record_run(game.score, int(game.stats["lines"]),
+		int(game.stats["reactions"]), "УРОВЕНЬ %d" % int(level["id"]))
 	if game.mode == "playing" or game.mode == "awakening":
 		game.pause()
 	sfx.play("combo")
+	_haptic(35)
+	_add_shake(2.5, 0.18)
 	complete_title.text = "УРОВЕНЬ %d ПРОЙДЕН" % int(level["id"])
 	complete_desc.text = str(level["title"])
 	complete_stars.text = _stars_text(earned)
 	complete_stats.text = "Очки: %d   •   Ходов: %d/%d\nЦель: %s" % [
 		game.score, used, total_moves, CampaignData.goal_text(level)]
 	complete_next_btn.visible = complete_level_index + 1 < CampaignData.count()
+	complete_skip_btn.visible = false
 	complete_retry_btn.text = "ЗАНОВО"
 	_show_overlay(complete_overlay)
 	_set_hud_visible(false)
@@ -1541,15 +1720,20 @@ func _fail_campaign_level(level: Dictionary, reason := "moves") -> void:
 	if briefing_overlay != null and briefing_overlay.visible:
 		_hide_overlay(briefing_overlay)
 	complete_level_index = campaign_level_index
+	var level_id := int(level["id"])
+	Progression.record_level_fail(level_id)
 	if game.mode == "playing" or game.mode == "awakening":
 		game.pause()
 	sfx.play("game_over")
+	_haptic(70)
+	_add_shake(8.0 if reason != "moves" and reason != "board" else 4.0, 0.32)
 	complete_title.text = _campaign_fail_title(reason)
 	complete_desc.text = str(level["title"])
 	complete_stars.text = "—"
 	complete_stats.text = "Очки: %d   •   Цель: %s" % [
 		game.score, CampaignData.goal_text(level)]
 	complete_next_btn.visible = false
+	complete_skip_btn.visible = Progression.can_skip_level(level_id)
 	complete_retry_btn.text = "ПОПРОБОВАТЬ СНОВА"
 	_show_overlay(complete_overlay)
 	_set_hud_visible(false)
@@ -1878,6 +2062,9 @@ func start_campaign_level(index: int) -> void:
 		return
 	var level := CampaignData.get_level(index)
 	game.random_events = str(level.get("type", "")) == "event_end"
+	game.tray_bonus = level.get("tray_bonus", {})
+	game.tray_guarantee = str(level.get("tray_guarantee", ""))
+	_apply_daily_bonus()
 	campaign_level_index = index
 	campaign_active = true
 	campaign_moves_left = int(level["moves"])
@@ -1909,10 +2096,20 @@ func _place_debug_cell(r: int, c: int, element: String) -> void:
 	game.board[r][c] = {"t": element, "born": -100.0, "flash": 0.0}
 
 
+func _apply_daily_bonus() -> void:
+	var bonus := Progression.daily_bonus_id()
+	game.line_bonus = 1.5 if bonus == "lines" else 1.0
+	game.reaction_bonus = 1.5 if bonus == "reactions" else 1.0
+	game.start_score_bonus = 150 if bonus == "start" else 0
+
+
 func start_endless() -> void:
 	campaign_active = false
 	campaign_completed_now = false
 	game.random_events = true
+	game.tray_bonus = {}
+	game.tray_guarantee = ""
+	_apply_daily_bonus()
 	game.set_board_size(Profile.board_size)
 	_prepare_round()
 	game.start()
@@ -1931,7 +2128,12 @@ func _prepare_round() -> void:
 	_hide_overlay(campaign_overlay)
 	_hide_overlay(mode_overlay)
 	_hide_overlay(briefing_overlay)
+	_hide_overlay(records_overlay)
 	briefing_open = false
+	_shake_time = 0.0
+	_shake_duration = 0.0
+	_shake_strength = 0.0
+	board_view.position = Vector2.ZERO
 	_set_hud_visible(true)
 	pause_btn.disabled = false
 	board_view.clear_fx()
@@ -1955,7 +2157,12 @@ func go_to_menu() -> void:
 	_hide_overlay(campaign_overlay)
 	_hide_overlay(mode_overlay)
 	_hide_overlay(briefing_overlay)
+	_hide_overlay(records_overlay)
 	briefing_open = false
+	_shake_time = 0.0
+	_shake_duration = 0.0
+	_shake_strength = 0.0
+	board_view.position = Vector2.ZERO
 	campaign_level_index = Progression.highest_unlocked(CampaignData.count()) - 1
 	menu_best.text = "Рекорд: %d" % Profile.best
 	_refresh_daily_button()
@@ -1986,6 +2193,13 @@ func _set_hud_visible(value: bool) -> void:
 func _toggle_pause() -> void:
 	if game.mode == "playing" or game.mode == "awakening":
 		pause_stats.text = "Счёт %d   •   Рекорд %d" % [game.score, Profile.best]
+		if campaign_active:
+			var level := CampaignData.get_level(campaign_level_index)
+			if not level.is_empty():
+				pause_stats.text += "\nЦель: %s" % CampaignData.goal_text(level)
+				var rule := CampaignData.rule_text(level)
+				if rule != "":
+					pause_stats.text += "\n" + rule
 		if game.event_active:
 			pause_stats.text += "\n%s · ещё %d %s" % [
 				game.event_name(), game.event_moves_left,
@@ -2009,9 +2223,79 @@ func _toggle_sound() -> void:
 
 
 func _update_sound_button() -> void:
-	if sound_button == null:
+	if sound_button != null:
+		sound_button.text = "ЗВУК: ВЫКЛ" if Profile.muted else "ЗВУК: ВКЛ"
+	if settings_sound_btn != null:
+		settings_sound_btn.text = "ЗВУК: ВЫКЛ" if Profile.muted else "ЗВУК: ВКЛ"
+
+
+func _toggle_haptics() -> void:
+	Profile.set_haptics(not Profile.haptics)
+	_update_haptics_button()
+	_haptic(24)
+
+
+func _update_haptics_button() -> void:
+	if settings_haptics_btn != null:
+		settings_haptics_btn.text = "ВИБРАЦИЯ: ВКЛ" if Profile.haptics else "ВИБРАЦИЯ: ВЫКЛ"
+
+
+func _haptic(ms: int) -> void:
+	if not Profile.haptics:
 		return
-	sound_button.text = "ЗВУК: ВЫКЛ" if Profile.muted else "ЗВУК: ВКЛ"
+	if OS.has_feature("mobile"):
+		Input.vibrate_handheld(ms)
+
+
+func _add_shake(strength: float, duration: float) -> void:
+	_shake_strength = maxf(_shake_strength, strength)
+	_shake_duration = maxf(_shake_duration, duration)
+	_shake_time = maxf(_shake_time, duration)
+
+
+func _update_shake(delta: float) -> void:
+	if board_view == null:
+		return
+	if _shake_time <= 0.0:
+		if board_view.position != Vector2.ZERO:
+			board_view.position = Vector2.ZERO
+		_shake_strength = 0.0
+		_shake_duration = 0.0
+		return
+	_shake_time = maxf(0.0, _shake_time - delta)
+	var k := _shake_time / maxf(_shake_duration, 0.001)
+	board_view.position = Vector2(
+		randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * _shake_strength * k
+	if _shake_time <= 0.0:
+		board_view.position = Vector2.ZERO
+
+
+func _start_music() -> void:
+	var stream = load("res://assets/audio/ambient_loop.ogg")
+	if stream == null:
+		return
+	if stream is AudioStreamOggVorbis:
+		stream.loop = true
+	music_player = AudioStreamPlayer.new()
+	music_player.stream = stream
+	music_player.volume_db = -4.0
+	add_child(music_player)
+	music_player.play()
+
+
+func _notification(what: int) -> void:
+	if music_player == null:
+		return
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED:
+		music_player.stream_paused = true
+	elif what == NOTIFICATION_APPLICATION_FOCUS_IN or what == NOTIFICATION_APPLICATION_RESUMED:
+		music_player.stream_paused = false
+
+
+func _exit_tree() -> void:
+	if music_player != null:
+		music_player.stop()
+		music_player.stream = null
 
 
 func _temperature_name(value: int) -> String:
@@ -2183,10 +2467,13 @@ func _on_game_event(kind: String, data: Dictionary) -> void:
 			if int(data.get("lines", 1)) > 1:
 				sfx.play("combo")
 				Progression.record("combo", 1)
+				_haptic(32)
+				_add_shake(2.0 + float(int(data.get("lines", 1))), 0.18)
 				if campaign_active:
 					campaign_combos += 1
 			else:
 				sfx.play("clear")
+				_haptic(12)
 			Progression.record("lines", int(data.get("lines", 1)))
 			_update_hud()
 			_bump_score()
@@ -2197,6 +2484,23 @@ func _on_game_event(kind: String, data: Dictionary) -> void:
 				Progression.record("obsidian", int(events["obsidian"]["count"]))
 			if events.has("glass"):
 				Progression.record("glass", int(events["glass"]["count"]))
+			var steam_count := int(events.get("boil", {}).get("count", 0)) \
+				+ int(events.get("release", {}).get("count", 0))
+			if steam_count > 0:
+				Progression.record("steam", steam_count)
+			var freeze_count := int(events.get("freeze", {}).get("count", 0)) \
+				+ int(events.get("condense", {}).get("count", 0)) \
+				+ int(events.get("solidify", {}).get("count", 0))
+			if freeze_count > 0:
+				Progression.record("freeze", freeze_count)
+			var ignite_count := int(events.get("ignite", {}).get("count", 0)) \
+				+ int(events.get("burn", {}).get("count", 0))
+			if ignite_count > 0:
+				Progression.record("ignite", ignite_count)
+			if events.has("explode"):
+				Progression.record("explode", int(events["explode"]["count"]))
+			if events.has("melt"):
+				Progression.record("melt", int(events["melt"]["count"]))
 			if campaign_active:
 				if events.has("obsidian"):
 					campaign_obsidian += int(events["obsidian"]["count"])
@@ -2216,6 +2520,8 @@ func _on_game_event(kind: String, data: Dictionary) -> void:
 						return
 			if events.has("explode"):
 				sfx.play("explosion", 0.96)
+				_haptic(45)
+				_add_shake(6.0, 0.28)
 				reaction_cd = 0.24
 			elif reaction_cd <= 0.0:
 				if events.has("boil") or events.has("release") or events.has("extinguish"):
@@ -2243,6 +2549,7 @@ func _on_game_event(kind: String, data: Dictionary) -> void:
 			_play_surge_sound(str(data.get("kind", "")))
 		"awaken_start":
 			sfx.play("awaken")
+			_haptic(12)
 			Progression.record("awakening", 1)
 			if campaign_active:
 				campaign_awakenings += 1
@@ -2276,6 +2583,11 @@ func _on_game_event(kind: String, data: Dictionary) -> void:
 					_fail_campaign_level(level, "board")
 				return
 			sfx.play("game_over")
+			_haptic(60)
+			_add_shake(4.5, 0.26)
+			Progression.record("run_score", game.score)
+			Progression.record_run(int(data.get("score", game.score)),
+				int(game.stats["lines"]), int(game.stats["reactions"]), "БЕСКОНЕЧНО")
 			Profile.set_best(int(data.get("best", game.best)))
 			game.best = Profile.best
 			pause_btn.disabled = true
@@ -2313,6 +2625,7 @@ func _handle_cli() -> void:
 	var level_arg := 0
 	var unlock_all := false
 	var skip_briefing := false
+	var seed_records := false
 	for arg in args:
 		if arg.begins_with("--shot="):
 			shot_path = arg.substr(7)
@@ -2332,10 +2645,20 @@ func _handle_cli() -> void:
 			unlock_all = true
 		elif arg == "--skip-briefing":
 			skip_briefing = true
+		elif arg == "--seed-records":
+			seed_records = true
 
 	if unlock_all:
 		for i in CampaignData.count():
 			Progression.level_stars[str(i + 1)] = 3
+		_update_menu_progress()
+	if seed_records:
+		Progression.runs.clear()
+		Profile.best = maxi(Profile.best, 1840)
+		Progression.record_run(1840, 14, 920, "БЕСКОНЕЧНО")
+		Progression.record_run(1520, 11, 760, "БЕСКОНЕЧНО")
+		Progression.record_run(980, 7, 510, "УРОВЕНЬ 12")
+		Progression.record_run(640, 5, 320, "БЕСКОНЕЧНО")
 		_update_menu_progress()
 
 	if delay < 0.0:
@@ -2420,6 +2743,9 @@ func _handle_cli() -> void:
 		_show_store()
 	elif screen == "progress":
 		_show_progress()
+	elif screen == "records":
+		_refresh_records()
+		_show_overlay(records_overlay)
 	elif screen == "mode":
 		_show_mode_menu()
 	elif screen == "campaign":

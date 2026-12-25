@@ -5,6 +5,7 @@ const SAVE_PATH := "user://element_blast.cfg"
 
 var best := 0
 var muted := false
+var haptics := true
 var theme := "dark"
 var board_size := 8
 var ads_removed := false
@@ -22,6 +23,7 @@ func load_data() -> void:
 		return
 	best = int(cfg.get_value("game", "best", 0))
 	muted = bool(cfg.get_value("settings", "muted", false))
+	haptics = bool(cfg.get_value("settings", "haptics", true))
 	theme = str(cfg.get_value("settings", "theme", "dark"))
 	board_size = int(cfg.get_value("settings", "board_size", 8))
 	ads_removed = bool(cfg.get_value("store", "ads_removed", false))
@@ -40,6 +42,7 @@ func save() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("game", "best", best)
 	cfg.set_value("settings", "muted", muted)
+	cfg.set_value("settings", "haptics", haptics)
 	cfg.set_value("settings", "theme", theme)
 	cfg.set_value("settings", "board_size", board_size)
 	cfg.set_value("store", "ads_removed", ads_removed)
@@ -57,6 +60,11 @@ func set_best(value: int) -> void:
 func set_muted(value: bool) -> void:
 	muted = value
 	AudioServer.set_bus_mute(0, muted)
+	save()
+
+
+func set_haptics(value: bool) -> void:
+	haptics = value
 	save()
 
 

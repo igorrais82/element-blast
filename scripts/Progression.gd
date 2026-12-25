@@ -17,6 +17,13 @@ const MISSION_POOL := [
 	{"id": "place30", "title": "СТРОИТЕЛЬ", "desc": "Поставь 30 блоков.", "kind": "place", "goal": 30},
 	{"id": "discover3", "title": "ИССЛЕДОВАТЕЛЬ", "desc": "Открой 3 новые стихии.", "kind": "discover", "goal": 3},
 	{"id": "level2", "title": "ПУТЕШЕСТВЕННИК", "desc": "Пройди 2 уровня кампании.", "kind": "level_complete", "goal": 2},
+	{"id": "steam10", "title": "ПАРОВОЙ КОТЁЛ", "desc": "Вызови 10 паровых реакций.", "kind": "steam", "goal": 10},
+	{"id": "freeze10", "title": "ЛЕДЯНОЙ МАСТЕР", "desc": "Заморозь 10 раз.", "kind": "freeze", "goal": 10},
+	{"id": "ignite8", "title": "ПОДЖИГАТЕЛЬ", "desc": "Устрой 8 возгораний.", "kind": "ignite", "goal": 8},
+	{"id": "boom3", "title": "ПИРОТЕХНИК", "desc": "Устрой 3 взрыва.", "kind": "explode", "goal": 3},
+	{"id": "melt10", "title": "ПЛАВИЛЬЩИК", "desc": "Расплавь 10 блоков.", "kind": "melt", "goal": 10},
+	{"id": "runscore500", "title": "РЕЗУЛЬТАТИВНЫЙ", "desc": "Набери 500 очков за партии.", "kind": "run_score", "goal": 500},
+	{"id": "combo4", "title": "КОМБО-СЕРИЯ", "desc": "Собери 4 комбо.", "kind": "combo", "goal": 4},
 ]
 
 const ACHIEVEMENTS := [
@@ -55,8 +62,13 @@ var discovered: Array[String] = []
 var totals := {}
 var achievements: Array[String] = []
 var level_stars := {}
+var level_fails := {}
+var runs: Array = []
 var daily_claim_day := -1
 var daily_streak := 0
+
+const MAX_RUNS := 20
+const DAILY_BONUSES := ["lines", "reactions", "start"]
 
 var _last_save_ms := 0
 
@@ -174,6 +186,27 @@ func claim_daily() -> int:
 	return reward
 
 
+func daily_bonus_today() -> String:
+	return str(DAILY_BONUSES[_today_index() % DAILY_BONUSES.size()])
+
+
+func daily_bonus_id() -> String:
+	if _today_index() != daily_claim_day:
+		return ""
+	return daily_bonus_today()
+
+
+func daily_bonus_text(id: String) -> String:
+	match id:
+		"lines":
+			return "+50% очков за линии"
+		"reactions":
+			return "+50% очков за реакции"
+		"start":
+			return "+150 очков на старте"
+	return ""
+
+
 # ---------------------------------------------------------------------------
 # Campaign progress
 # ---------------------------------------------------------------------------
@@ -187,12 +220,62 @@ func complete_campaign_level(level_id: int, stars_earned: int) -> void:
 	var earned := clampi(stars_earned, 1, 3)
 	if earned > int(level_stars.get(key, 0)):
 		level_stars[key] = earned
+		level_fails.erase(key)
 		save()
 		record("level_complete", 1)
 
 
 func campaign_completed_count() -> int:
-	return level_stars.size()
+	var total := 0
+	for key in level_stars:
+		if int(level_stars[key]) > 0:
+			total += 1
+	return total
+
+
+func record_level_fail(level_id: int) -> int:
+	var key := str(level_id)
+	level_fails[key] = int(level_fails.get(key, 0)) + 1
+	save()
+	return int(level_fails[key])
+
+
+func can_skip_level(level_id: int) -> bool:
+	var key := str(level_id)
+	return not level_stars.has(key) and int(level_fails.get(key, 0)) >= 3
+
+
+func skip_campaign_level(level_id: int) -> void:
+	var key := str(level_id)
+	if not level_stars.has(key):
+		level_stars[key] = 0
+		save()
+
+
+# ---------------------------------------------------------------------------
+# Local records
+# ---------------------------------------------------------------------------
+
+func record_run(score: int, lines: int, reactions: int, label := "БЕСКОНЕЧНО") -> void:
+	if score <= 0:
+		return
+	runs.append({
+		"score": score, "lines": lines, "reactions": reactions,
+		"ts": Time.get_unix_time_from_system(), "label": label,
+	})
+	runs.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return int(a.get("score", 0)) > int(b.get("score", 0)))
+	if runs.size() > MAX_RUNS:
+		runs.resize(MAX_RUNS)
+	save()
+
+
+func best_week_score() -> int:
+	var cutoff := Time.get_unix_time_from_system() - 7.0 * 86400.0
+	for run in runs:
+		if float(run.get("ts", 0.0)) >= cutoff:
+			return int(run.get("score", 0))
+	return 0
 
 
 func total_level_stars() -> int:
@@ -289,6 +372,21 @@ func load_data() -> void:
 	if parsed_stars is Dictionary:
 		for key in parsed_stars:
 			level_stars[str(key)] = int(parsed_stars[key])
+	level_fails.clear()
+	var parsed_fails = JSON.parse_string(str(cfg.get_value("progress", "level_fails", "{}")))
+	if parsed_fails is Dictionary:
+		for key in parsed_fails:
+			level_fails[str(key)] = int(parsed_fails[key])
+	runs.clear()
+	var parsed_runs = JSON.parse_string(str(cfg.get_value("progress", "runs", "[]")))
+	if parsed_runs is Array:
+		for entry in parsed_runs:
+			if entry is Dictionary:
+				runs.append(entry)
+		runs.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+			return int(a.get("score", 0)) > int(b.get("score", 0)))
+		if runs.size() > MAX_RUNS:
+			runs.resize(MAX_RUNS)
 
 
 func save() -> void:
@@ -302,4 +400,6 @@ func save() -> void:
 	cfg.set_value("progress", "missions", JSON.stringify(missions))
 	cfg.set_value("progress", "totals", JSON.stringify(totals))
 	cfg.set_value("progress", "level_stars", JSON.stringify(level_stars))
+	cfg.set_value("progress", "level_fails", JSON.stringify(level_fails))
+	cfg.set_value("progress", "runs", JSON.stringify(runs))
 	cfg.save(SAVE_PATH)

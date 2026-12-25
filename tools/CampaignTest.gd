@@ -49,6 +49,25 @@ func _ready() -> void:
 	_check(Progression.level_star(1) >= 1, "first level should be marked as completed")
 	_check(Progression.highest_unlocked(CampaignData.count()) >= 2,
 		"second level should unlock")
+	_check(Progression.MISSION_POOL.size() >= 15,
+		"daily mission pool should be expanded")
+
+	# --- tray guarantees for glass and obsidian levels -------------------
+	main.start_campaign_level(1)
+	await get_tree().process_frame
+	main._hide_level_briefing()
+	_check(main.game.tray_guarantee == "sand",
+		"glass level should guarantee sand in the tray")
+	var has_sand := false
+	for piece in main.game.pieces:
+		if str(piece["element"]) == "sand":
+			has_sand = true
+	_check(has_sand, "glass level tray should contain sand")
+	main.start_campaign_level(2)
+	await get_tree().process_frame
+	main._hide_level_briefing()
+	_check(main.game.tray_guarantee == "water",
+		"obsidian level should guarantee water in the tray")
 
 	# --- hazard cubes: touching a forbidden cube fails the level ----------
 	main.start_campaign_level(5)
@@ -95,6 +114,43 @@ func _ready() -> void:
 	_check(Progression.stars == stars_before + reward,
 		"daily reward should add stars")
 	_check(Progression.claim_daily() == 0, "daily reward can only be claimed once")
+	var bonus_id := Progression.daily_bonus_id()
+	_check(bonus_id != "", "claiming daily reward should activate a daily bonus")
+	_check(Progression.daily_bonus_text(bonus_id) != "",
+		"daily bonus should have a description")
+	main._apply_daily_bonus()
+	var bonus_applied := false
+	if bonus_id == "lines":
+		bonus_applied = is_equal_approx(main.game.line_bonus, 1.5)
+	elif bonus_id == "reactions":
+		bonus_applied = is_equal_approx(main.game.reaction_bonus, 1.5)
+	elif bonus_id == "start":
+		bonus_applied = main.game.start_score_bonus == 150
+	_check(bonus_applied, "daily bonus should affect gameplay (%s)" % bonus_id)
+
+	# --- skip after three failures ---------------------------------------
+	Progression.level_stars = {"1": 1}
+	Progression.level_fails.erase("2")
+	for i in 3:
+		Progression.record_level_fail(2)
+	_check(Progression.can_skip_level(2), "level should be skippable after 3 failures")
+	Progression.skip_campaign_level(2)
+	_check(Progression.highest_unlocked(CampaignData.count()) >= 3,
+		"skipping should unlock the next level")
+	_check(Progression.level_star(2) == 0, "skipped level should have no stars")
+	_check(Progression.campaign_completed_count() == 1,
+		"skipped level should not count as completed")
+
+	# --- local records ---------------------------------------------------
+	Progression.runs.clear()
+	Progression.record_run(120, 3, 40)
+	Progression.record_run(300, 8, 90)
+	Progression.record_run(80, 2, 15)
+	_check(Progression.runs.size() == 3, "records should keep all three runs")
+	_check(int(Progression.runs[0]["score"]) == 300,
+		"records should be sorted by score")
+	_check(Progression.best_week_score() == 300,
+		"weekly best should use the top recent run")
 
 	# --- endless mode -------------------------------------------------------
 	main.start_endless()
@@ -121,6 +177,8 @@ func _snapshot_progress() -> void:
 	_saved = {
 		"stars": Progression.stars,
 		"level_stars": Progression.level_stars.duplicate(true),
+		"level_fails": Progression.level_fails.duplicate(true),
+		"runs": Progression.runs.duplicate(true),
 		"achievements": Progression.achievements.duplicate(),
 		"totals": Progression.totals.duplicate(true),
 		"daily_claim_day": Progression.daily_claim_day,
@@ -131,6 +189,8 @@ func _snapshot_progress() -> void:
 func _restore_progress() -> void:
 	Progression.stars = int(_saved["stars"])
 	Progression.level_stars = _saved["level_stars"]
+	Progression.level_fails = _saved["level_fails"]
+	Progression.runs = _saved["runs"]
 	Progression.achievements = _saved["achievements"]
 	Progression.totals = _saved["totals"]
 	Progression.daily_claim_day = int(_saved["daily_claim_day"])
